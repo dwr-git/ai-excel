@@ -69,6 +69,9 @@ jobs:
           cp /usr/share/doc/fonts-crosextra-caladea/copyright "$RUNNER_TEMP/fonts/LICENSE-Caladea.txt"
           test "$(ls "$RUNNER_TEMP"/fonts/*.ttf | wc -l)" -ge 12
 
+      - name: Номер сборки в описании
+        run: sed -i "0,/^## Сборка [0-9]* —/s//## Сборка ${AI_EXCEL_BUILD} —/" studio/CHANGES.ru.md
+
       - name: Собрать сайт
         env:
           AI_EXCEL_FONTS_DIR: ${{ runner.temp }}/fonts

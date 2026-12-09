@@ -71,7 +71,7 @@
     c.addEventListener('gridcraft:dirty', (e) => window.dispatchEvent(new CustomEvent('aiexcel:dirty', { detail: { dirty: !!(e.detail && e.detail.dirty) } })));
     window.aiexcel = {
       request: (method, params) => g.request(method, params ?? {}),
-      screenshot: () => (typeof g.screenshot === 'function' ? g.screenshot({}) : g.request('ui.screenshot', { inline: true })),
+      screenshot: async () => { try { return await g.screenshot(); } catch { return g.request('ui.screenshot', {}); } },
       open: (name, bytes) => { c.dispatchEvent(new CustomEvent('gridcraft:open', { detail: { name, bytes } })); },
       takesSaves: true,
     };
