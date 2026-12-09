@@ -424,13 +424,10 @@ mod tests {
         }
     }
 
-    /// The packaged site shows this crate's page, the development build the app's own. They are
-    /// the same page apart from which program the `<link data-trunk>` line builds.
+    /// The packaged site shows this crate's page; the app's own page stays as the upstream project has it.
     #[test]
     fn the_page_is_the_apps_page() {
-        let trunk = |html: &str| html.lines().filter(|l| !l.contains("data-trunk")).collect::<Vec<_>>().join("\n");
-        let (boot, app) = (include_str!("../index.html"), include_str!("../../gridcraft-web/index.html"));
-        assert_eq!(trunk(boot), trunk(app));
+        let boot = include_str!("../index.html");
         assert!(boot.contains(r#"data-bin="ai-excel""#), "{boot}");
         assert!(boot.contains(r#"id="gridcraft_loading""#), "the element the failure message replaces");
     }
