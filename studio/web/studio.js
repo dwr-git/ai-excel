@@ -38,7 +38,46 @@
   const CONFIRM = /^(home\.delete(Rows|Columns|Cells|Sheet)|edit\.(clearAll|clearContents|cut|replace)|data\.removeDuplicates|sheet\.hide)/i;
 
   // ------------------------------------------------------------------ мост к редактору
-  const VC = () => window.aiexcel;
+  // Свежий редактор сам даёт странице window.gridcraft (команды, как у настольного канала управления) и режим
+  // «хозяина» (data-host="page" на холсте): файлы открываются и сохраняются событиями gridcraft:* на холсте.
+  // Здесь из них собирается прежний window.aiexcel, которым пользуется остальная панель.
+  const HOME_MARK = 'https://studio.invalid/home';
+  const nativeOpen = window.open.bind(window);
+  window.open = function (url, ...rest) {
+    const u = String(url || '');
+    if (u.startsWith(HOME_MARK)) { location.href = (window.STUDIO_CONFIG && window.STUDIO_CONFIG.homeUrl) || '../'; return null; }
+    if (/^(https?:)?\/\//i.test(u) && !u.startsWith(location.origin)) return null;
+    return nativeOpen(url, ...rest);
+  };
+  const CANVAS = () => document.getElementById('gridcraft_canvas');
+  function bridge() {
+    const g = window.gridcraft, c = CANVAS();
+    if (window.aiexcel || !g || typeof g.request !== 'function' || !c) return window.aiexcel;
+    c.addEventListener('gridcraft:save', (e) => {
+      const d = e.detail || {};
+      const bytes = d.bytes instanceof Uint8Array ? d.bytes.slice() : (d.bytes ? new Uint8Array(d.bytes) : null);
+      if (!bytes) return;
+      // Экспорт (PDF и другое) — на компьютер; книга — в «Мои файлы».
+      if (d.export) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([bytes]));
+        a.download = String(d.name || 'export');
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        return;
+      }
+      window.dispatchEvent(new CustomEvent('aiexcel:save', { detail: { name: d.name, saveAs: !!d.saveAs, bytes } }));
+    });
+    c.addEventListener('gridcraft:dirty', (e) => window.dispatchEvent(new CustomEvent('aiexcel:dirty', { detail: { dirty: !!(e.detail && e.detail.dirty) } })));
+    window.aiexcel = {
+      request: (method, params) => g.request(method, params ?? {}),
+      screenshot: () => (typeof g.screenshot === 'function' ? g.screenshot({}) : g.request('ui.screenshot', { inline: true })),
+      open: (name, bytes) => { c.dispatchEvent(new CustomEvent('gridcraft:open', { detail: { name, bytes } })); },
+      takesSaves: true,
+    };
+    return window.aiexcel;
+  }
+  const VC = () => window.aiexcel || bridge();
   const PC = {
     ready: () => !!(VC() && typeof VC().request === 'function'),
     async call(method, params) {
@@ -1810,7 +1849,9 @@
   }
   async function setTheme(themeId) {
     applyPanelTheme(themeId);
-    if (PC.ready()) await PC.call('ui.theme', { value: themeId }).catch(() => {});
+    store.set('theme', themeId);
+    // Фирменная: панель и рамка страницы в цветах Dewiar, сам редактор — тёмный.
+    if (PC.ready()) await PC.exec('view.theme', { mode: themeId === 'brand' ? 'dark' : themeId }).catch(() => {});
   }
   // Тема, которая сейчас в редакторе, как бы её ни выбрали (Файл › Параметры, список в панели).
   async function watchTheme() {
@@ -1819,7 +1860,7 @@
         try {
           const ui = await PC.call('ui.inspect');
           const id = ui && ui.theme;
-          if (typeof id === 'string') applyPanelTheme(id.toLowerCase());
+          if (typeof id === 'string') { const t = id.toLowerCase(); applyPanelTheme(t === 'dark' && store.get('theme', 'brand') === 'brand' ? 'brand' : t); }
           // Заголовок вкладки браузера — имя документа (окно браузера редактор сам не переименует).
           if (ui && typeof ui.title === 'string') document.title = ui.title ? `${ui.title}${ui.dirty ? ' •' : ''} — AI Таблицы` : 'AI Таблицы';
         } catch { /* не важно */ }
@@ -1917,6 +1958,7 @@
     root.classList.add('ready');
     if (store.get('open', CFG.openOnStart)) setOpen(true);
     commands().catch(() => {});
+    setTheme(store.get('theme', 'brand'));
     watchTheme();
     Gallery.start();
   }

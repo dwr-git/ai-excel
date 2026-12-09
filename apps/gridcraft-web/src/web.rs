@@ -1,25 +1,16 @@
 //! The browser shell: web `Services`, drag-and-drop, and the eframe web runner.
-//!
-//! AI Таблицы: the page's assistant panel and server files talk to the app through
-//! `window.aiexcel` ([`bridge`]); saves go to the page, the title bar's house leads back to the
-//! site, and the AI chip by the selection opens the page's AI menu.
 
 use gridcraft_engine::Session;
 use gridcraft_ui_egui::{Inbox, Services, SheetApp};
 use wasm_bindgen::JsCast as _;
 use wasm_bindgen::JsValue;
 
-mod bridge;
-
 const CANVAS_ID: &str = "gridcraft_canvas";
 const LOADING_ID: &str = "gridcraft_loading";
 
+/// Starts the eframe web runner for the GridCraft canvas. It adjusts the WebGPU device limits to the adapter's, optionally selects the WebGL backend from the query string, and builds the shell with the requested sample or host bridge, browser language rules, stored preferences and the loading/error page state.
 pub fn start() {
     eframe::WebLogger::init(log::LevelFilter::Info).ok();
-    // The page's assistant panel and server files (`window.aiexcel`).
-    if let Err(e) = bridge::install() {
-        log::error!("couldn't install window.aiexcel: {e:?}");
-    }
     wasm_bindgen_futures::spawn_local(async {
         let Some(document) = web_sys::window().and_then(|w| w.document()) else {
             log::error!("no document");
@@ -46,28 +37,22 @@ pub fn start() {
         {
             create.instance_descriptor.backends = eframe::wgpu::Backends::GL;
         }
-        // `?host=parent`: a same-origin page framing GridCraft (such as a Nextcloud app) opens
-        // workbooks in it and stores what it saves (`host`).
-        let bridge = if query_param("host").as_deref() == Some("parent") { crate::host::Bridge::new() } else { None };
+        // Host modes (`craft-web-host`): `?host=parent`, a same-origin page framing GridCraft (such
+        // as a Nextcloud app), opens workbooks in it and stores what it saves (`host`). Unframed
+        // there is no parent, so that URL on its own stays the normal app with downloads.
+        // `data-host="page"` on the canvas opts a page in instead: it runs GridCraft in its own
+        // document and talks over DOM `CustomEvent`s on the canvas.
+        let bridge = crate::host::Bridge::detect(&canvas);
         let app_bridge = bridge.clone();
         let result = eframe::WebRunner::new()
             .start(
                 canvas,
                 options,
                 Box::new(move |cc| {
+                    gridcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
                     let inbox: Inbox = Inbox::default();
-                    // AI Таблицы: in the Russian interface (the first start's) new sheets are «Лист1»,
-                    // «Лист2»…, as in Russian Excel. Set before the first workbook is made.
-                    let saved_ui = stored(crate::prefs::UI_KEY).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
-                    let russian = saved_ui
-                        .as_ref()
-                        .and_then(gridcraft_ui_egui::i18n::saved_language)
-                        .is_none_or(|l| l == gridcraft_ui_egui::i18n::Language::Ru);
-                    if russian {
-                        gridcraft_engine::model::workbook::set_sheet_stem("Лист");
-                    }
                     let mut session = Session::new();
-                    // In host mode the parent sends the workbook to edit; no sample meanwhile.
+                    // In host mode the host sends the workbook to edit; no sample meanwhile.
                     let q = if app_bridge.is_some() { String::new() } else { query() };
                     if let Some(name) = q.split(['?', '&']).find_map(|kv| kv.strip_prefix("sample=")) {
                         let _ = session.execute("file.new", serde_json::json!({"sample": name}));
@@ -78,13 +63,23 @@ pub fn start() {
                     if let Some(bridge) = &app_bridge {
                         bridge.connect(&mut services, inbox.clone(), cc.egui_ctx.clone());
                     }
-                    let (requests, control) = std::sync::mpsc::channel();
-                    bridge::connect(requests, inbox.clone(), cc.egui_ctx.clone());
                     let mut app = SheetApp::new(session, services);
-                    app.control_rx = Some(control);
                     app.ui.system_theme = true;
-                    // Follow the browser's language, except a CJK one: the web build has no system
-                    // CJK fonts (none are bundled), so that interface would render as tofu.
+                    // `?chrome=none|notitlebar|nofiletab`: a host that embeds the sheet in its own window and owns the files
+                    // can leave the title bar and/or the File tab undrawn (`Chrome`, #1877). An unknown value keeps
+                    // everything, as the default does.
+                    if let Some(chrome) = query_param("chrome") {
+                        match chrome.as_str() {
+                            "none" => app.chrome = gridcraft_ui_egui::Chrome { title_bar: false, file_tab: false },
+                            "notitlebar" => app.chrome.title_bar = false,
+                            "nofiletab" => app.chrome.file_tab = false,
+                            _ => {}
+                        }
+                    }
+                    // Follow the browser's language, except a CJK one. CJK coverage comes from
+                    // optional craft-fonts input, not a guaranteed web font set, so a CJK browser
+                    // cannot be assumed to render localized labels without tofu. Users can still
+                    // choose a language explicitly.
                     let browser = gridcraft_ui_egui::i18n::Language::system();
                     if !matches!(
                         browser,
@@ -95,22 +90,7 @@ pub fn start() {
                     // Preferences from an earlier visit (#1562), as the desktop app reads `ui.json`
                     // and `prefs.json`; a saved language replaces the browser's.
                     let (stored_ui, stored_prefs) = (stored(crate::prefs::UI_KEY), stored(crate::prefs::PREFS_KEY));
-                    // AI Таблицы's first start: the Russian interface and the Brand theme (Light, Dark and
-                    // System stay in File › Options and the View tab).
-                    let first_ui = stored_ui.is_none();
-                    let first_prefs = stored_prefs.is_none();
                     crate::prefs::restore(&mut app, stored_ui.as_deref(), stored_prefs.as_deref());
-                    if first_ui {
-                        app.ui.language = gridcraft_ui_egui::i18n::Language::Ru;
-                        app.ui.brand = true;
-                        app.ui.system_theme = false;
-                    }
-                    // New workbooks as Russian users expect them: «Книга1» on A4.
-                    if first_prefs {
-                        app.session.prefs.new_paper = "A4".into();
-                        app.session.prefs.new_book_name = "Книга".into();
-                        app.session.prefs.user_name = "Пользователь".into();
-                    }
                     let mut prefs = crate::prefs::PrefsSync::new(stored_ui, stored_prefs);
                     SheetApp::setup_context_for_language(&cc.egui_ctx, false, app.ui.language);
                     if let Some(bridge) = &app_bridge {
@@ -120,6 +100,7 @@ pub fn start() {
                         }
                         bridge.post_ready();
                     }
+                    crate::api::install(&mut app, cc.egui_ctx.clone());
                     Ok(Box::new(WebShell { app, inbox, bridge: app_bridge, prefs }))
                 }),
             )
@@ -130,10 +111,7 @@ pub fn start() {
         if let Some(el) = document.get_element_by_id(LOADING_ID) {
             match result {
                 Ok(()) => el.remove(),
-                Err(e) => el.set_inner_html(&format!(
-                    "<p>AI Таблицы не запустился: {}</p><p>Нужен браузер с WebGPU или WebGL2: свежий Chrome, Edge, Firefox или Safari.</p>",
-                    format!("{e:?}").replace('&', "&amp;").replace('<', "&lt;")
-                )),
+                Err(e) => el.set_inner_html(&format!("<p>GridCraft failed to start: {e:?}</p><p>A browser with WebGPU or WebGL2 is required.</p>")),
             }
         }
     });
@@ -181,7 +159,7 @@ impl eframe::App for WebShell {
             });
         }
         self.app.logic(ctx);
-        bridge::poll_replies();
+        self.app.close_path(ctx);
         // Store changed preferences straight away: a reload or closed tab runs no exit code (#1562).
         let changed = self.prefs.changed(&self.app);
         if !changed.is_empty() {
@@ -198,8 +176,10 @@ impl eframe::App for WebShell {
         }
     }
 
-    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
-        self.app.raw_input_hook(raw);
+    /// Forwards a browser frame's raw input to the shared app before eframe handles it.
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        self.app.raw_input_hook(ctx, raw);
+        self.app.before_input(ctx);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -207,8 +187,6 @@ impl eframe::App for WebShell {
         if let Some(bridge) = &self.bridge {
             bridge.sync(&mut self.app);
         }
-        // Whether there is anything to save, for the page (its autosave and leave-page guard).
-        bridge::dirty(self.app.session.documents().iter().any(|d| d.is_dirty()));
     }
 }
 
@@ -222,7 +200,7 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
             let ctx = ctx.clone();
             wasm_bindgen_futures::spawn_local(async move {
                 let Some(file) = rfd::AsyncFileDialog::new()
-                    .add_filter("Spreadsheets", &["xlsx", "xlsm", "xls", "xlsb", "ods", "csv", "tsv", "txt", "json"])
+                    .add_filter("Spreadsheets", &["xlsx", "xlsm", "xls", "xlsb", "ods", "csv", "tsv", "txt", "slk", "json"])
                     .pick_file()
                     .await
                 else {
@@ -259,34 +237,13 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
                 && let gridcraft_engine::links::LinkKind::External(url) = gridcraft_engine::links::classify(url)
             {
                 // With `noopener` the new browsing context can't hold a reference back to the
-                // editor window and navigate it while the user reads the linked page.
-                let _ = w.open_with_url_and_target(&url, "_blank,noopener");
+                // editor window and navigate it while the user reads the linked page. It must be a
+                // window *feature*: inside the target string it would only name the new window.
+                let _ = w.open_with_url_and_target_and_features(&url, "_blank", "noopener,noreferrer");
             }
         })),
         inbox: Some(inbox),
-        // AI Таблицы: saves go to the page (the user's files on the server) while it takes them.
-        save_to_page: Some(Box::new(bridge::save_to_page)),
-        // The title bar's way back to the site (studio/config.js: homeUrl).
-        go_home: Some(Box::new(go_home)),
-        // The AI chip by the selection and the cell menu's AI Assistant… open the page's AI menu.
-        ai_assist: Some(Box::new(bridge::ai_menu)),
         ..Default::default()
-    }
-}
-
-/// Leave the editor for the site it lives on: `window.STUDIO_CONFIG.homeUrl` (studio/config.js,
-/// made absolute by the panel), one level up without it.
-fn go_home() {
-    let Some(window) = web_sys::window() else { return };
-    let url = js_sys::Reflect::get(&window, &"STUDIO_CONFIG".into())
-        .ok()
-        .filter(|c| c.is_object())
-        .and_then(|c| js_sys::Reflect::get(&c, &"homeUrl".into()).ok())
-        .and_then(|u| u.as_string())
-        .filter(|u| !u.trim().is_empty())
-        .unwrap_or_else(|| "../".to_string());
-    if let Err(e) = window.location().set_href(&url) {
-        log::error!("couldn't go to {url}: {e:?}");
     }
 }
 
@@ -414,19 +371,11 @@ fn download(name: &str, bytes: &[u8]) -> Result<(), String> {
     let js = |e: wasm_bindgen::JsValue| format!("{e:?}");
     let window = web_sys::window().ok_or("no window")?;
 
-    // AI Таблицы: a copy for the computer is an ordinary download (into Downloads), the same in every
-    // browser; the workbook itself lives in «Мои книги» on the server. The browser's own Save As
-    // window (showSaveFilePicker) confused people and needs a user gesture an export from the
-    // editor often lacks. `?picker` brings it back.
-    let picker_wanted = window.location().search().is_ok_and(|q| q.contains("picker"));
-    let show_picker_fn: Option<js_sys::Function> = if picker_wanted {
-        js_sys::Reflect::get(&window, &JsValue::from_str("showSaveFilePicker")).ok().and_then(|v| v.dyn_into().ok())
-    } else {
-        None
-    };
+    let show_picker_fn: Option<js_sys::Function> =
+        js_sys::Reflect::get(&window, &JsValue::from_str("showSaveFilePicker")).ok().and_then(|v| v.dyn_into().ok());
 
     if let Some(picker_fn) = show_picker_fn {
-        let ext = std::path::Path::new(name).extension().and_then(|e| e.to_str()).unwrap_or("xlsx").to_ascii_lowercase();
+        let ext = std::path::Path::new(name).extension().and_then(std::ffi::OsStr::to_str).unwrap_or("xlsx").to_ascii_lowercase();
         let dot_ext = format!(".{ext}");
         let mime = mime_for(name);
 

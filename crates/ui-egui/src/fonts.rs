@@ -19,6 +19,24 @@ use std::sync::OnceLock;
 #[cfg(not(target_arch = "wasm32"))]
 const MAX_FONT_FILE: u64 = 64 << 20;
 
+/// Reads a font file of at most [`MAX_FONT_FILE`] bytes, even when it grows after it was found.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn read_font(path: &std::path::Path) -> Option<Vec<u8>> {
+    use std::io::Read as _;
+    let file = std::fs::File::open(path).ok()?;
+    if file.metadata().ok()?.len() > MAX_FONT_FILE {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    file.take(MAX_FONT_FILE + 1).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= MAX_FONT_FILE).then_some(bytes)
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn read_font(_path: &std::path::Path) -> Option<Vec<u8>> {
+    None
+}
+
 /// A face keeps at most this many family names, so a hostile `name` table can't grow the catalog.
 #[cfg(not(target_arch = "wasm32"))]
 const MAX_FAMILY_NAMES: usize = 16;
@@ -41,63 +59,6 @@ pub struct Face {
     pub weight: f32,
     /// Whether the style name reads as italic or oblique.
     pub italic: bool,
-}
-
-/// Font files the host installed in memory, by file name (AI Таблицы in the browser, where there
-/// are no system fonts: the page hands over metric-compatible open fonts such as Carlito for
-/// Calibri). Each is kept for the rest of the run, like the interface fonts read from disk.
-static MEMORY: std::sync::Mutex<std::collections::BTreeMap<String, &'static [u8]>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
-
-/// Bumped whenever [`install_memory_font`] adds a font, so the app rebuilds its font set.
-static MEMORY_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-/// The most fonts the host may install, and the largest one.
-const MAX_MEMORY_FONTS: usize = 64;
-const MAX_MEMORY_FONT_BYTES: usize = 64 << 20;
-
-/// The file name a path or name ends with (`/usr/share/fonts/x/Carlito-Regular.ttf` →
-/// `Carlito-Regular.ttf`), compared case-insensitively.
-fn file_name_key(path: &str) -> String {
-    path.rsplit(['/', '\\']).next().unwrap_or(path).trim().to_lowercase()
-}
-
-/// Install a font file the host has as bytes (`name` is its file name, e.g. `Carlito-Regular.ttf`).
-/// The interface and cell roles then use it wherever their candidates name that file, from the next
-/// frame on. Returns whether it was new; a file that is not a readable font, too large, or past the
-/// limit is refused with the reason.
-pub fn install_memory_font(name: &str, bytes: Vec<u8>) -> Result<bool, String> {
-    let key = file_name_key(name);
-    if key.is_empty() || key.chars().count() > 255 || !(key.ends_with(".ttf") || key.ends_with(".otf") || key.ends_with(".ttc")) {
-        return Err(format!("{name}: not a font file name (.ttf, .otf or .ttc)"));
-    }
-    if bytes.len() > MAX_MEMORY_FONT_BYTES {
-        return Err(format!("{name}: the font is too large"));
-    }
-    if !crate::theme::font_parses(&bytes, 0) {
-        return Err(format!("{name}: not a font file this app can read"));
-    }
-    let mut fonts = MEMORY.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if fonts.contains_key(&key) {
-        return Ok(false);
-    }
-    if fonts.len() >= MAX_MEMORY_FONTS {
-        return Err(format!("{name}: too many fonts installed"));
-    }
-    fonts.insert(key, Box::leak(bytes.into_boxed_slice()));
-    MEMORY_GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    Ok(true)
-}
-
-/// The installed in-memory font for a candidate path (by its file name), if it has face `index`.
-pub(crate) fn memory_font_for(path: &str, index: u32) -> Option<&'static [u8]> {
-    let fonts = MEMORY.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let bytes = *fonts.get(&file_name_key(path))?;
-    crate::theme::font_parses(bytes, index).then_some(bytes)
-}
-
-/// How many times [`install_memory_font`] has added a font (the app rebuilds its fonts on a change).
-pub fn memory_generation() -> u64 {
-    MEMORY_GENERATION.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// The font folders of the platform (the system's and the user's). Empty on wasm.
@@ -135,7 +96,7 @@ pub fn system_font_dirs() -> Vec<PathBuf> {
 /// Weight implied by a style name (`"Bold"` → 700, `"Light"` → 300).
 #[cfg(not(target_arch = "wasm32"))]
 fn style_weight(style: &str) -> f32 {
-    let s: String = style.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect();
+    let s: String = style.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect();
     const TABLE: &[(&str, f32)] = &[
         ("hairline", 100.0),
         ("thin", 100.0),
@@ -164,7 +125,7 @@ impl Face {
 /// Whether a style name reads as italic or oblique.
 #[cfg(not(target_arch = "wasm32"))]
 fn style_italic(style: &str) -> bool {
-    let s: String = style.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect();
+    let s: String = style.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect();
     s.contains("italic") || s.contains("oblique")
 }
 
@@ -222,12 +183,14 @@ pub fn scan_dirs(dirs: &[PathBuf]) -> Vec<Face> {
                 stack.push(path);
                 continue;
             }
-            let is_font =
-                path.extension().and_then(|e| e.to_str()).is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "ttf" | "otf" | "ttc" | "otc"));
+            let is_font = path
+                .extension()
+                .and_then(std::ffi::OsStr::to_str)
+                .is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "ttf" | "otf" | "ttc" | "otc"));
             if !is_font || std::fs::metadata(&path).map(|m| m.len() > MAX_FONT_FILE).unwrap_or(true) {
                 continue;
             }
-            let Ok(data) = std::fs::read(&path) else { continue };
+            let Some(data) = read_font(&path) else { continue };
             for (index, family, names, style) in file_faces(&data) {
                 out.push(Face { family, names, path: path.clone(), index, weight: style_weight(&style), italic: style_italic(&style) });
             }
@@ -382,7 +345,10 @@ pub fn bind_faces(fonts: &mut egui::FontDefinitions, family: &str, faces: &[Face
     let mut bound: Vec<String> = Vec::new();
     for (bold, italic) in [(false, false), (true, false), (false, true), (true, true)] {
         let Some(primary) = pick_face(faces, bold, italic) else { continue };
+        let role = role_key(family, bold, italic);
         let mut chain: Vec<String> = Vec::new();
+        // The face the role's text is actually drawn in: the first one whose file could be read.
+        let mut drawn: Option<&Face> = None;
         for face in [Some(primary), pick_face(faces, false, false)] {
             let Some(face) = face else { continue };
             let key = face_key(face);
@@ -390,27 +356,25 @@ pub fn bind_faces(fonts: &mut egui::FontDefinitions, family: &str, faces: &[Face
                 continue;
             }
             if !fonts.font_data.contains_key(&key) {
-                let Ok(bytes) = std::fs::read(&face.path) else { continue };
+                let Some(bytes) = read_font(&face.path) else { continue };
                 let mut fd = egui::FontData::from_owned(bytes);
                 fd.index = face.index;
                 fonts.font_data.insert(key.clone(), std::sync::Arc::new(fd));
             }
             chain.push(key);
+            drawn.get_or_insert(face);
         }
-        if chain.is_empty() {
-            continue;
-        }
+        let Some(drawn) = drawn else { continue };
+        // Imitate what the drawn face lacks: italic when it is upright; bold when it is the family's
+        // plain face (the family has no bold of its own, or the bold file couldn't be read).
+        let own_bold = pick_face(faces, false, italic).is_none_or(|plain| face_key(plain) != face_key(primary));
+        set_synthetic(&role, SLANT, italic && !drawn.italic);
+        set_synthetic(&role, BOLD, bold && (face_key(drawn) != face_key(primary) || !own_bold));
         chain.extend(base.iter().cloned());
-        let role = role_key(family, bold, italic);
         fonts.families.insert(egui::FontFamily::Name(role.clone().into()), chain);
         bound.push(role);
     }
     bound
-}
-
-/// Bind every installed face of `family`, found by any of its names (see [`bind_faces`]).
-pub fn bind_family(fonts: &mut egui::FontDefinitions, family: &str) -> Vec<String> {
-    bind_faces(fonts, family, &faces_of(family))
 }
 
 /// The role families currently bound to font data. `cell_family` consults this, so it never names a
@@ -423,12 +387,47 @@ fn bound() -> &'static std::sync::RwLock<HashSet<String>> {
 
 /// Record the role families a freshly built [`egui::FontDefinitions`] bound.
 pub fn set_bound(keys: impl IntoIterator<Item = String>) {
-    *bound().write().unwrap_or_else(|e| e.into_inner()) = keys.into_iter().collect();
+    *bound().write().unwrap_or_else(std::sync::PoisonError::into_inner) = keys.into_iter().collect();
 }
 
 /// Is this exact role family bound to font data?
 pub fn is_bound(role: &str) -> bool {
-    bound().read().unwrap_or_else(|e| e.into_inner()).contains(role)
+    bound().read().unwrap_or_else(std::sync::PoisonError::into_inner).contains(role)
+}
+
+/// Roles drawn with a face that lacks their slant or weight (Arial Black has one face only), as
+/// `{role}|slant` and `{role}|bold`. Excel imitates the missing style (observed in its PDF: a cell in
+/// Arial Black, bold italic, is slanted by 1/3 and outlined about 1/36 of its size thick).
+static SYNTHETIC: OnceLock<std::sync::RwLock<HashSet<String>>> = OnceLock::new();
+const SLANT: &str = "slant";
+const BOLD: &str = "bold";
+
+fn synthetic() -> &'static std::sync::RwLock<HashSet<String>> {
+    SYNTHETIC.get_or_init(|| std::sync::RwLock::new(HashSet::new()))
+}
+
+fn set_synthetic(role: &str, style: &str, on: bool) {
+    let mut set = synthetic().write().unwrap_or_else(|e| e.into_inner());
+    let key = format!("{role}|{style}");
+    if on {
+        set.insert(key);
+    } else {
+        set.remove(&key);
+    }
+}
+
+fn is_synthetic(role: &str, style: &str) -> bool {
+    is_bound(role) && synthetic().read().unwrap_or_else(|e| e.into_inner()).contains(&format!("{role}|{style}"))
+}
+
+/// Does italic text in this installed family have to be slanted when drawn (no italic face)?
+pub fn is_slanted(family: &str, bold: bool) -> bool {
+    is_synthetic(&role_key(family, bold, true), SLANT)
+}
+
+/// Does bold text in this installed family have to be thickened when drawn (no face of its own)?
+pub fn is_emboldened(family: &str, italic: bool) -> bool {
+    is_synthetic(&role_key(family, true, italic), BOLD)
 }
 
 /// Serializes tests that mutate the process-wide bound-family registry.
@@ -438,26 +437,6 @@ pub(crate) static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// AI Таблицы in the browser: the page installs fonts by file name; candidates find them by the
-    /// same name in any folder, and junk is refused without touching the set.
-    #[test]
-    fn installed_memory_fonts_are_found_by_file_name() {
-        let real = egui::FontDefinitions::default().font_data.values().next().map(|fd| fd.font.to_vec()).unwrap_or_default();
-        let before = memory_generation();
-        assert!(install_memory_font("fonts/AiExcelTest-Regular.ttf", real.clone()).unwrap());
-        assert!(memory_generation() > before, "a new font rebuilds the font set");
-        assert!(!install_memory_font("AiExcelTest-Regular.ttf", real.clone()).unwrap(), "the same file twice is one font");
-        assert!(memory_font_for("/usr/share/fonts/truetype/x/aiexceltest-regular.TTF", 0).is_some());
-        assert!(memory_font_for("C:\\Windows\\Fonts\\AiExcelTest-Regular.ttf", 0).is_some());
-        assert!(memory_font_for("/x/AiExcelTest-Regular.ttf", 7).is_none(), "no such face in the file");
-        assert!(memory_font_for("/x/Other.ttf", 0).is_none());
-        let generation = memory_generation();
-        assert!(install_memory_font("Broken.ttf", real.get(..40).unwrap_or_default().to_vec()).is_err());
-        assert!(install_memory_font("notes.txt", real.clone()).is_err());
-        assert!(install_memory_font("", real).is_err());
-        assert_eq!(memory_generation(), generation, "refused files change nothing");
-    }
 
     #[test]
     fn style_names_map_to_weight_and_slant() {
@@ -547,6 +526,46 @@ mod tests {
         }
         // A family with no faces binds nothing and never touches the map.
         assert!(bind_faces(&mut fonts, "No Such Font", &[]).is_empty());
+        std::fs::File::create(&face.path).expect("sparse file").set_len(MAX_FONT_FILE + 1).expect("oversized file");
+        assert!(read_font(&face.path).is_none(), "an oversized font is not read");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn styles_a_family_has_no_face_for_are_imitated() {
+        let _g = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = std::env::temp_dir().join(format!("gridcraft-fonts-synthetic-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        // One font file stands in for every face; each face is its own (path, index) by its name.
+        let face = |family: &str, file: &str, weight: f32, italic: bool| {
+            let path = dir.join(file);
+            std::fs::write(&path, epaint_default_fonts::UBUNTU_LIGHT).expect("write");
+            Face { family: family.into(), names: vec![family.into()], path, index: 0, weight, italic }
+        };
+        let mut fonts = egui::FontDefinitions::default();
+        // Like Arial Black: one face, whatever its weight.
+        let mut bound = bind_faces(&mut fonts, "One Face", &[face("One Face", "one.ttf", 900.0, false)]);
+        let full = [
+            face("Full", "full.ttf", 400.0, false),
+            face("Full", "full-b.ttf", 700.0, false),
+            face("Full", "full-i.ttf", 400.0, true),
+            face("Full", "full-bi.ttf", 700.0, true),
+        ];
+        bound.extend(bind_faces(&mut fonts, "Full", &full));
+        // Bold and italic faces whose files can't be read: the regular face draws them, imitated.
+        let gone = |file: &str, weight: f32, italic: bool| Face { path: dir.join(file), ..face("Gone", "gone.ttf", weight, italic) };
+        let broken = [face("Gone", "gone.ttf", 400.0, false), gone("missing-b.ttf", 700.0, false), gone("missing-i.ttf", 400.0, true)];
+        bound.extend(bind_faces(&mut fonts, "Gone", &broken));
+        set_bound(bound);
+        assert!(is_slanted("One Face", false) && is_slanted("One Face", true));
+        assert!(is_emboldened("One Face", false) && is_emboldened("One Face", true));
+        assert!(is_slanted("Gone", false) && is_emboldened("Gone", false), "the regular face stands in, imitated");
+        assert!(!is_slanted("Full", false) && !is_slanted("Full", true), "its own italic faces are drawn as they are");
+        assert!(!is_emboldened("Full", false) && !is_emboldened("Full", true), "its own bold faces are drawn as they are");
+        assert!(!is_slanted("Not Bound", false) && !is_emboldened("Not Bound", false));
+        set_bound([]);
+        assert!(!is_slanted("One Face", false) && !is_emboldened("One Face", false), "nothing is imitated once unbound");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
