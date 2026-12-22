@@ -139,6 +139,7 @@ pub(crate) fn read_font(_path: &std::path::Path) -> Option<Vec<u8>> {
     None
 }
 """, (ROOT / 'studio/bridge/page_fonts.rs').read_text(encoding='utf-8').split('// ---\n', 1)[1], 'шрифты: файлы со страницы')
+edit(U + 'theme.rs', '#[cfg(test)]\npub(crate) use font_setup::{drop_unparseable_fonts, font_parses};\n', '#[cfg(test)]\npub(crate) use font_setup::drop_unparseable_fonts;\npub(crate) use font_setup::font_parses;\n', 'шрифты: проверка файла доступна')
 edit(S, """    CATALOG.get_or_init(|| scan_dirs(&system_font_dirs()))
 """, """    if cfg!(target_arch = "wasm32") {
         return page_faces();

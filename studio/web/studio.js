@@ -2021,12 +2021,14 @@
   // В браузере нет системных шрифтов. Страница передаёт редактору: шрифты организации с сервера, открытые шрифты сборки
   // (двойники Calibri, Arial, Times New Roman…), а после разрешения — шрифты этого компьютера.
   const WebFonts = (() => {
-    const add = (name, bytes) => { try { const v = VC(); const r = v && v.addFont ? v.addFont(name, bytes) : null; return (r && r.families) || []; } catch (e) { console.warn('шрифт ' + name, e); return []; } };
+    const add = async (name, bytes) => { try { const v = VC(); const r = v && v.addFont ? await v.addFont(name, bytes) : null; return (r && r.families) || []; } catch (e) { console.warn('шрифт ' + name, e); return []; } };
     const get = async (url) => { const r = await fetch(url, { credentials: 'same-origin' }); if (!r.ok) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); };
     // Файлы скачиваются вместе, а передаются сразу все: редактор пересобирает шрифты один раз, без мигания.
     async function pack(list) {
       const got = await Promise.all(list.map(([name, url]) => get(url).then((b) => [name, b], (e) => { console.warn('шрифт ' + name, e); return null; })));
-      return got.filter(Boolean).flatMap(([name, b]) => add(name, b));
+      const out = [];
+      for (const [name, b] of got.filter(Boolean)) out.push(...await add(name, b));
+      return out;
     }
     async function start() {
       const loaded = [];
@@ -2065,7 +2067,7 @@
           batch.push([f.postscriptName + '.ttf', new Uint8Array(await blob.arrayBuffer()), f.family]);
         } catch { /* файл не прочитался — берём следующий */ }
       }
-      for (const [name, bytes, family] of batch) { add('pc-' + name, bytes); families.add(family); }
+      for (const [name, bytes, family] of batch) { await add('pc-' + name, bytes); families.add(family); }
       if (!quiet) toast(`Подключено шрифтов: ${families.size}. Они есть в списке «Шрифт».`);
       return [...families];
     }
