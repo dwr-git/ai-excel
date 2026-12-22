@@ -206,6 +206,21 @@ if not _s.split(_head, 1)[1].startswith(_line[0]):
     _s = _s.replace(_line[0] + '\n', '').replace(_head, _head + _line[0] + '\n')
     _h.write_text(_s, encoding='utf-8')
     done.append('+ рубли: первый в списке')
+# Имя, под которым страница сохранила книгу на сервере, становится именем открытой книги: следующее Ctrl+S — в тот же файл.
+edit('crates/engine/src/cmd/file.rs', '        cmd!(query "file.saveBytes"',
+     '        cmd!(noundo "file.rename", "Rename Workbook", [], None, "{name}", has_doc, rename),\n        cmd!(query "file.saveBytes"', 'имя после сохранения: команда')
+edit('crates/engine/src/cmd/file.rs', 'fn open(s: &mut Session, p: &Json) -> Result<Json> {\n',
+     '/// AI Таблицы: страница сохранила книгу под этим именем.\n'
+     'fn rename(s: &mut Session, p: &Json) -> Result<Json> {\n'
+     '    let name = str_param(p, "name").ok_or_else(|| bad("file.rename", "missing `name`"))?.to_string();\n'
+     '    let d = s.doc_mut()?;\n'
+     '    if let Some(path) = d.path.as_deref() {\n'
+     '        d.path = Some(std::path::Path::new(path).with_file_name(&name).to_string_lossy().into_owned());\n'
+     '    }\n'
+     '    d.title = name;\n'
+     '    ok()\n'
+     '}\n\n'
+     'fn open(s: &mut Session, p: &Json) -> Result<Json> {\n', 'имя после сохранения: действие')
 # Новая книга — «Книга1».
 _n = 0
 for _f in ['crates/engine/src/lib.rs', U + 'app/quit.rs', U + 'app/print.rs', U + 'app/commands.rs', U + 'backstage.rs']:
