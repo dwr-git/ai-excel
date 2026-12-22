@@ -1964,7 +1964,8 @@
           const id = ui && ui.theme;
           if (typeof id === 'string') { const t = id.toLowerCase(); applyPanelTheme(t === 'dark' && store.get('theme', 'brand') === 'brand' ? 'brand' : t); }
           // Заголовок вкладки браузера — имя документа (окно браузера редактор сам не переименует).
-          if (ui && typeof ui.title === 'string') document.title = ui.title ? `${ui.title}${ui.dirty ? ' •' : ''} — AI Таблицы` : 'AI Таблицы';
+          const doc = ui && Array.isArray(ui.documents) ? ui.documents[ui.activeDocument || 0] : null;
+          document.title = doc && doc.title ? `${doc.title}${doc.dirty ? ' •' : ''} — AI Таблицы` : 'AI Таблицы';
         } catch { /* не важно */ }
       }
       await sleep(2000);
