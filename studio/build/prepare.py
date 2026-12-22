@@ -125,6 +125,95 @@ edit(X, '    let fmt = NumberFormat::parse_cached(code);\n    if fmt.inner.inval
 edit(X, 'fmt.format_number(n, sys, &EN_US, false);\n    if overflow { Err(CellError::Value)', 'fmt.format_number(n, sys, gridcraft_core::region::default_region(), false);\n    if overflow { Err(CellError::Value)', 'ТЕКСТ(): запятая в дробях')
 edit(X, 'pub fn text_function(', (ROOT / 'studio/bridge/text_code.rs').read_text(encoding='utf-8').split('// ---\n', 1)[1] + '\npub fn text_function(', 'ТЕКСТ(): разбор кодов')
 
+# Ввод и показ чисел, дат, ошибок и логических значений — как в русском Excel: «12,5», «1 234,56», «22.12.2026», «#Н/Д».
+# Исходный движок читает набранное только по-английски: русскими у него были показ дат и ДАТАЗНАЧ().
+R = 'crates/core/src/parse.rs'
+_r = ROOT / R
+_s = _r.read_text(encoding='utf-8')
+if 'pub fn parse_typed(' not in _s:
+    _cut = _s.index('#[cfg(test)]\nmod ')
+    _new = (ROOT / 'studio/bridge/ru_input.rs').read_text(encoding='utf-8').split('// ---\n', 1)[1].strip('\n')
+    _r.write_text(_s[:_cut] + _new + '\n\n' + _s[_cut:], encoding='utf-8')
+    done.append('+ ввод по-русски: разбор')
+edit(R, '    parse_input_in(s, sys, &EN_US)\n}\n\n/// [`parse_input`] for what', '''    // Studio: files and dialogs hold Russian numbers and dates too.
+    let parsed = parse_input_in(s, sys, &EN_US);
+    if matches!(parsed.value, Value::Text(_)) && !s.starts_with('\\'') { parse_input_in(s, sys, crate::region::default_region()) } else { parsed }
+}
+
+/// [`parse_input`] for what''', 'ввод по-русски: файлы и окна')
+edit(R, '    parse_numeric(s.trim(), sys, &EN_US).map(|(n, _)| n)\n', '''    // Studio: "12.5" is a number everywhere, then the region's own way ("12,5"), then the en-US one.
+    let t = s.trim();
+    if t.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '-' | '+' | '.'))
+        && let Some(n) = t.parse::<f64>().ok().filter(|n| n.is_finite())
+    {
+        return Some(n);
+    }
+    parse_numeric(t, sys, crate::region::default_region()).or_else(|| parse_numeric(t, sys, &EN_US)).map(|(n, _)| n)
+''', 'ввод по-русски: числа в тексте')
+edit('crates/engine/src/cmd/edit/cell.rs', 'gridcraft_core::parse::parse_input(input, wb.date_system)', 'gridcraft_core::parse::parse_typed(input, wb.date_system, wb.region)', 'ввод по-русски: ячейка')
+edit('crates/engine/src/cmd/edit/cell.rs', '        Json::Number(n) => n.to_string(),\n', '        // Studio: read back in the region, where "12.5" is the 12th of May.\n        Json::Number(n) => n.to_string().replace(\'.\', &gridcraft_core::region::default_region().decimal.to_string()),\n', 'ввод по-русски: числа команд')
+edit('crates/engine/src/cmd/data/validation.rs', 'gridcraft_core::parse::parse_input(input, wb.date_system)', 'gridcraft_core::parse::parse_typed(input, wb.date_system, wb.region)', 'ввод по-русски: проверка данных')
+Y = 'crates/engine/src/display.rs'
+edit(Y, 'fn text_needs_quote_prefix(t: &str, sys: gridcraft_core::date::DateSystem) -> bool {', 'fn text_needs_quote_prefix(t: &str, sys: gridcraft_core::date::DateSystem, region: &Region) -> bool {', 'правка ячейки: апостроф')
+edit(Y, 'text_needs_quote_prefix(t, wb.date_system)', 'text_needs_quote_prefix(t, wb.date_system, wb.region)', 'правка ячейки: апостроф у текста')
+edit(Y, 'gridcraft_core::parse::parse_input(t, sys).value', 'gridcraft_core::parse::parse_typed(t, sys, region).value', 'правка ячейки: читается обратно')
+edit(Y, 'gridcraft_core::parse::parse_input(s, wb.date_system).value', 'gridcraft_core::parse::parse_typed(s, wb.date_system, wb.region).value', 'правка ячейки: дата')
+edit(Y, '    let Value::Number(n) = &cell.value else { return raw };\n    let code = ', '''    // Studio: errors, TRUE and FALSE and the decimal sign as the region writes them.
+    if cell.formula.is_none() {
+        match &cell.value {
+            Value::Error(e) => return gridcraft_core::parse::error_name(*e, wb.region).to_string(),
+            Value::Bool(b) => return gridcraft_core::parse::bool_name(*b, wb.region).to_string(),
+            _ => {}
+        }
+    }
+    let Value::Number(n) = &cell.value else { return raw };
+    let raw = if cell.formula.is_none() && wb.region.decimal != '.' { raw.replace('.', &wb.region.decimal.to_string()) } else { raw };
+    let code = ''', 'правка ячейки: запятая, #Н/Д, ИСТИНА')
+edit(X, 'text: CellError::Num.as_str().into(), ..Formatted::default() },\n        Value::Number(n) => fmt.format_number(*n, sys, region, full).0,', 'text: gridcraft_core::parse::error_name(CellError::Num, region).into(), ..Formatted::default() },\n        Value::Number(n) => fmt.format_number(*n, sys, region, full).0,', 'показ: #ЧИСЛО!')
+edit(X, 'Formatted { text: if *b { "TRUE" } else { "FALSE" }.into(), ..Formatted::default() }', 'Formatted { text: gridcraft_core::parse::bool_name(*b, region).into(), ..Formatted::default() }', 'показ: ИСТИНА и ЛОЖЬ')
+edit(X, '        Value::Error(e) => Formatted { text: e.as_str().into(), ..Formatted::default() },\n        Value::Array(a) => match a.data.first() {', '        Value::Error(e) => Formatted { text: gridcraft_core::parse::error_name(*e, region).into(), ..Formatted::default() },\n        Value::Array(a) => match a.data.first() {', 'показ: ошибки')
+V = 'crates/core/src/value.rs'
+edit(V, '            Value::Number(n) => Ok(number_to_text(*n)),\n            Value::Bool(b) => Ok(if *b { "TRUE".into() } else { "FALSE".into() }),', '''            // Studio: `&` and the text functions see "12,5", as in Russian Excel.
+            Value::Number(n) => Ok(number_to_text(*n).replace('.', &crate::region::default_region().decimal.to_string())),
+            Value::Bool(b) => Ok(crate::parse::bool_name(*b, crate::region::default_region()).into()),''', 'сцепка: запятая в числах')
+edit(V, '            Value::Error(e) => e.as_str().to_string(),\n            Value::Array(a) => a.data.first().map(Value::display).unwrap_or_default(),\n', '''            Value::Error(e) => e.as_str().to_string(),
+            Value::Array(a) => a.data.first().map(Value::display).unwrap_or_default(),
+            Value::Number(n) => number_to_text(*n),
+            Value::Bool(b) => if *b { "TRUE".into() } else { "FALSE".into() },
+''', 'сцепка: служебная запись прежняя')
+# Регион «en-US», записанный прежними сборками сам собой, больше не мешает русскому.
+G = 'crates/engine/src/lib.rs'
+edit(G, 'gridcraft_core::region::find(&self.prefs.region).unwrap_or_else(gridcraft_core::region::default_region)', 'gridcraft_core::region::find(&self.prefs.region).filter(|r| r.tag != "en-US").unwrap_or_else(gridcraft_core::region::default_region)', 'регион прежних сборок')
+# Денежный формат кнопкой — в рублях.
+edit(G, '    #[serde(deserialize_with = "lenient_accounting_currency")]\n    pub default_accounting_currency: String,', '    #[serde(rename = "accountingCurrency", deserialize_with = "lenient_accounting_currency")]\n    pub default_accounting_currency: String,', 'рубли: настройка')
+edit(G, '&["USD", "EUR", "GBP", "CHF"], "USD")', '&["RUB", "USD", "EUR", "GBP", "CHF"], "RUB")', 'рубли: список')
+edit(G, 'default_accounting_currency: "USD".into(),', 'default_accounting_currency: "RUB".into(),', 'рубли: по умолчанию')
+edit('crates/engine/src/cmd/format.rs', '        "EUR" => ("€", true),\n        "GBP"', '        "RUB" => ("₽", true),\n        "EUR" => ("€", true),\n        "GBP"', 'рубли: формат')
+edit('crates/engine/src/cmd/view.rs', 'Some("USD" | "EUR" | "GBP" | "CHF")', 'Some("RUB" | "USD" | "EUR" | "GBP" | "CHF")', 'рубли: команда')
+edit(U + 'backstage/options.rs', '                "EUR" => "EUR (€)",\n', '                "RUB" => "RUB (₽)",\n                "EUR" => "EUR (€)",\n', 'рубли: параметры')
+edit(U + 'backstage/options.rs', 'in [("USD", "USD ($)"),', 'in [("RUB", "RUB (₽)"), ("USD", "USD ($)"),', 'рубли: выбор в параметрах')
+_h = ROOT / U / 'ribbon/home.rs'
+_s = _h.read_text(encoding='utf-8')
+_line = [l for l in _s.split('\n') if l.strip().startswith('("₽ Russian",')]
+_head = 'const ACCOUNTING_SYMBOLS: &[(&str, &str)] = &[\n'
+if len(_line) != 1 or _s.count(_head) != 1:
+    stop(U + 'ribbon/home.rs', 'рубли: первый в списке', 'список валют изменился')
+if not _s.split(_head, 1)[1].startswith(_line[0]):
+    _s = _s.replace(_line[0] + '\n', '').replace(_head, _head + _line[0] + '\n')
+    _h.write_text(_s, encoding='utf-8')
+    done.append('+ рубли: первый в списке')
+# Новая книга — «Книга1».
+_n = 0
+for _f in ['crates/engine/src/lib.rs', U + 'app/quit.rs', U + 'app/print.rs', U + 'app/commands.rs', U + 'backstage.rs']:
+    _p = ROOT / _f
+    _s = _p.read_text(encoding='utf-8')
+    _t = _s.replace('format!("Book{n}")', 'format!("Книга{n}")').replace('unwrap_or_else(|| "Book1".into())', 'unwrap_or_else(|| "Книга1".into())').replace('.unwrap_or("Book1")', '.unwrap_or("Книга1")')
+    _n += _t != _s
+    _p.write_text(_t, encoding='utf-8')
+if _n != 5:
+    stop('crates', 'новая книга — «Книга1»', f'поправлено файлов {_n} из 5')
+done.append('+ новая книга — «Книга1»')
+
 # 5. Шрифты. У браузера нет системных шрифтов, и все ячейки рисовались одним запасным шрифтом. Страница передаёт файлы
 # (двойники Calibri, Arial, Times New Roman; шрифты организации; шрифты компьютера), здесь они становятся «установленными».
 S = U + 'fonts.rs'
@@ -140,6 +229,17 @@ pub(crate) fn read_font(_path: &std::path::Path) -> Option<Vec<u8>> {
 }
 """, (ROOT / 'studio/bridge/page_fonts.rs').read_text(encoding='utf-8').split('// ---\n', 1)[1], 'шрифты: файлы со страницы')
 edit(U + 'theme.rs', '#[cfg(test)]\npub(crate) use font_setup::{drop_unparseable_fonts, font_parses};\n', '#[cfg(test)]\npub(crate) use font_setup::drop_unparseable_fonts;\npub(crate) use font_setup::font_parses;\n', 'шрифты: проверка файла доступна')
+edit(U + 'theme/font_setup.rs', '    bind_cell_fallback(&mut fonts, &fallback);\n    // Default proportional', '''    bind_cell_fallback(&mut fonts, &fallback);
+    // Studio: the interface in the page's Inter (crates/ui-egui/src/fonts.rs, `interface_face`).
+    for (role, bold) in [(UI, false), (UI_BOLD, true)] {
+        let Some(bytes) = crate::fonts::interface_face(bold) else { continue };
+        let key = format!("studio-{role}");
+        if let Some(chain) = fonts.families.get_mut(&FontFamily::Name(role.into())) {
+            chain.insert(0, key.clone());
+            fonts.font_data.insert(key, Arc::new(FontData::from_owned(bytes)));
+        }
+    }
+    // Default proportional''', 'шрифт интерфейса — Inter')
 edit(S, """    CATALOG.get_or_init(|| scan_dirs(&system_font_dirs()))
 """, """    if cfg!(target_arch = "wasm32") {
         return page_faces();

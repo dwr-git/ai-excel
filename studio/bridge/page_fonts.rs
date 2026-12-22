@@ -73,3 +73,12 @@ pub fn add_font(name: &str, bytes: Vec<u8>) -> Result<Vec<String>, String> {
 pub fn take_added() -> bool {
     std::mem::take(&mut PAGE_FONTS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).added)
 }
+
+/// The page's Inter (Regular or SemiBold/Bold) for the interface: the browser build has no system fonts, and egui's own
+/// face draws Cyrillic thin and uneven.
+pub(crate) fn interface_face(bold: bool) -> Option<Vec<u8>> {
+    let held = PAGE_FONTS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let wanted = if bold { 600.0..=700.0 } else { 400.0..=400.0 };
+    let face = held.faces.iter().find(|f| f.family == "Inter" && !f.italic && f.index == 0 && wanted.contains(&f.weight))?;
+    held.files.get(&face.path).map(|bytes| bytes.to_vec())
+}
