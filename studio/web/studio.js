@@ -405,6 +405,14 @@
   for (const type of ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut']) {
     root.addEventListener(type, (e) => e.stopPropagation());
   }
+  // Щелчок по редактору возвращает ему клавиатуру: иначе Delete, Ctrl+Z и горячие клавиши попадали в поле помощника.
+  document.addEventListener('pointerdown', (e) => {
+    const c = e.target;
+    if (!(c instanceof HTMLCanvasElement) || root.contains(c) || !root.contains(document.activeElement)) return;
+    document.activeElement.blur();
+    if (c.tabIndex < 0 && !c.hasAttribute('tabindex')) c.tabIndex = 0;
+    c.focus({ preventScroll: true });
+  }, true);
 
   let mode = store.get('mode2', CFG.defaultMode === 'advice' ? 'advice' : 'act');
   let attachScreen = store.get('eye', true);
