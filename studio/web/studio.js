@@ -75,6 +75,8 @@
       screenshot: async () => { try { return await g.screenshot(); } catch { return g.request('ui.screenshot', {}); } },
       open: (name, bytes) => { c.dispatchEvent(new CustomEvent('gridcraft:open', { detail: { name, bytes } })); },
       takesSaves: true,
+      // Шрифты принимает наш мост (studio/bridge/studio_bridge.rs).
+      addFont: (name, bytes) => { const n = window.__aiexcelNative; return { families: n && n.addFont ? String(n.addFont(name, bytes) || '').split('\n').filter(Boolean) : [] }; },
     };
     return window.aiexcel;
   }
@@ -537,7 +539,10 @@
     menu.innerHTML = '<div class="st-menu-title">Шагов подряд в «Сделай»</div>'
       + STEP_CHOICES.map((n) => `<button role="menuitemradio" aria-checked="${n === cur}" data-steps="${n}">${n ? n : 'Без ограничений'}</button>`).join('')
       + '<hr><label class="st-menu-check"><input type="checkbox" data-k="agentConfirm"' + (askBeforeRisky() ? ' checked' : '') + '><span>Спрашивать перед удалением, закрытием и сбросом</span></label>'
-      + '<label class="st-menu-check"><input type="checkbox" data-k="agentLook"' + (store.get('agentLook', true) ? ' checked' : '') + '><span>Смотреть на результат после каждой серии шагов (если включён «глаз»)</span></label>';
+      + '<label class="st-menu-check"><input type="checkbox" data-k="agentLook"' + (store.get('agentLook', true) ? ' checked' : '') + '><span>Смотреть на результат после каждой серии шагов (если включён «глаз»)</span></label>'
+      + (typeof window.queryLocalFonts === 'function' ? '<button class="st-mini" data-fonts>Подключить шрифты моего компьютера</button>' : '');
+    const fontsBtn = menu.querySelector('[data-fonts]');
+    if (fontsBtn) fontsBtn.onclick = () => WebFonts.local();
     menu.querySelectorAll('[data-steps]').forEach((b) => { b.onclick = () => { store.set('agentSteps', Number(b.dataset.steps)); renderAgentMenu(); }; });
     menu.querySelectorAll('input[data-k]').forEach((c) => { c.onchange = () => store.set(c.dataset.k, c.checked); });
   }
@@ -634,9 +639,11 @@
     if (rows.length * width > 20000) throw new Error('Слишком много ячеек за один раз (больше 20 000): разбей на части.');
     return rows.map((r) => Array.from({ length: width }, (_, i) => {
       const v = r[i];
-      return v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : v;
+      return v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : plainNumber(v);
     }));
   }
+  // «12.5» строкой — число: в русской книге десятичный знак — запятая, а «1.5» там — дата 1 мая.
+  function plainNumber(v) { return typeof v === 'string' && /^\s*-?\d+\.\d+\s*$/.test(v) ? Number(v) : v; }
 
   async function runTool(name, args) {
     if (mode !== 'act' && !READ_TOOLS.has(name)) {
@@ -680,7 +687,11 @@
         const d = card(name, args, ['Выполняю', ruPath(c)]);
         root.classList.add('acting');
         try {
-          const r = await PC.exec(c.id, args.params && typeof args.params === 'object' ? args.params : null);
+          const p = args.params && typeof args.params === 'object' ? args.params : null;
+          if (p && typeof p.input === 'string' && typeof plainNumber(p.input) === 'number') p.input = p.input.trim().replace('.', ',');
+          if (p && Array.isArray(p.values)) p.values = cleanValues(p.values);
+          const r = await PC.exec(c.id, p);
+          if (c.id === 'home.insertSheet') await noteNewSheet();
           cardResult(d, true, '', !/^(selection\.|edit\.(goTo|find)|sheet\.(activate|next|previous|read)|cell\.get|document\.|view\.|history\.)/.test(c.id));
           return short(trimmed(forModel(r)));
         } catch (e) {
@@ -888,7 +899,7 @@
     autoAllowNoted = false;
     const resume = mode === 'act' && convo.length > turnStart && turnEnd !== '' && turnEnd !== 'done' && text.length < 90 && CONTINUE_RE.test(text);
     const unfinished = !resume && convo.length > 0 && turnEnd !== '' && turnEnd !== 'done';
-    if (!resume) seen = new Map();
+    if (!resume) { seen = new Map(); sheetsMade = []; }
     msg('user', esc(text));
     try {
       let state = null;
@@ -969,9 +980,23 @@
   // «Сейчас добавлю лучи…» — и ни одного вызова: обещание без дела.
   const promised = (t) => mode === 'act' && !/\?\s*$/.test(t) && /(^|[.!\n]\s*)(сейчас|теперь|далее|затем|приступаю|начинаю|начн[уё]|продолжаю|продолжу|перехожу|добавляю|добавлю|создаю|создам|рисую|нарисую|делаю|сделаю|исправляю|исправлю|выполняю|выполню)(?![а-яё])[^.!?\n]*[.…:!]*\s*$/i.test(t);
 
+  // Новый лист остался пустым, а таблица — только в ответе: человек просил её в книге.
+  let sheetsMade = [];
+  async function noteNewSheet() { try { const st = await snapshot(); if (st && st.active && st.active.sheet) sheetsMade.push(st.active.sheet); else if (st && typeof st.activeSheet === 'string') sheetsMade.push(st.activeSheet); } catch { /* не страшно */ } }
+  async function unfinishedWork(content) {
+    if (mode !== 'act') return '';
+    if (sheetsMade.length) {
+      let st = null; try { st = await snapshot(); } catch { return ''; }
+      const empty = ((st && st.sheets) || []).filter((x) => sheetsMade.includes(x.name) && x.used === 'пусто').map((x) => x.name);
+      if (empty.length) return NUDGE + `Лист «${empty.join('», «')}» ты создал, но он пустой. Заполни его сейчас: set_values {range: "'${empty[0]}'!A1", values: [[…]]}. Таблица в ответе вместо книги не считается.`;
+    }
+    if ((content.match(/^\s*\|.*\|\s*$/gm) || []).length >= 3) return NUDGE + 'Ты показал таблицу в ответе, а в книгу не записал. Запиши её в ячейки (set_values) и заверши одной фразой. Если таблица уже есть в книге — просто напиши итог без таблицы.';
+    return '';
+  }
   async function runSteps() {
     const limit = agentSteps();
     let nudges = 0;
+    let workNudged = false;
     let promiseNudged = false;
     turnEnd = 'open';
     for (let step = 0; ; step++) {
@@ -1032,6 +1057,10 @@
           continue;
         }
         convo.push({ role: 'assistant', content: m.content || '', ...(calls.length ? { tool_calls: calls } : {}) });
+        if (!calls.length && !workNudged) {
+          const hint = await unfinishedWork(content);
+          if (hint) { workNudged = true; convo.push({ role: 'user', content: hint }); continue; }
+        }
         if (content) msg('bot', format(content));
         if (!calls.length) { turnEnd = 'done'; break; }
         let pendingImage = null;
@@ -1987,26 +2016,68 @@
     status();
   }
 
+  // >>> webfonts-kit 1 >>> (общий для программ, где шрифты передаёт страница: правится в work/kit/webfonts.js)
   // ------------------------------------------------------------------ шрифты
-  // Двойники шрифтов Microsoft из папки fonts/ сборки (Carlito вместо Calibri, Liberation Sans вместо
-  // Arial…): в браузере нет системных шрифтов, а с ними ячейки и столбцы меряются как в Excel.
-  async function loadFonts() {
-    if (!VC() || typeof VC().addFont !== 'function') return;
-    let list = [];
-    try { list = ((await (await fetch('fonts/manifest.json', { cache: 'no-cache' })).json()) || {}).fonts || []; } catch { return; }
-    for (const f of list) {
-      try {
-        const r = await fetch('fonts/' + encodeURIComponent(f.file));
-        if (r.ok) VC().addFont(f.file, new Uint8Array(await r.arrayBuffer()));
-      } catch (e) { console.warn('AI Таблицы: шрифт ' + f.file, e); }
+  // В браузере нет системных шрифтов. Страница передаёт редактору: шрифты организации с сервера, открытые шрифты сборки
+  // (двойники Calibri, Arial, Times New Roman…), а после разрешения — шрифты этого компьютера.
+  const WebFonts = (() => {
+    const add = (name, bytes) => { try { const v = VC(); const r = v && v.addFont ? v.addFont(name, bytes) : null; return (r && r.families) || []; } catch (e) { console.warn('шрифт ' + name, e); return []; } };
+    const get = async (url) => { const r = await fetch(url, { credentials: 'same-origin' }); if (!r.ok) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); };
+    // Файлы скачиваются вместе, а передаются сразу все: редактор пересобирает шрифты один раз, без мигания.
+    async function pack(list) {
+      const got = await Promise.all(list.map(([name, url]) => get(url).then((b) => [name, b], (e) => { console.warn('шрифт ' + name, e); return null; })));
+      return got.filter(Boolean).flatMap(([name, b]) => add(name, b));
     }
-  }
+    async function start() {
+      const loaded = [];
+      try {
+        const j = await (await fetch(CFG.files + '?action=fonts', { credentials: 'same-origin', cache: 'no-store' })).json();
+        loaded.push(...await pack(((j && j.ok && j.fonts) || []).map((f) => [f.name, CFG.files + '?action=font&name=' + encodeURIComponent(f.name)])));
+      } catch { /* нет входа или сервера — только шрифты сборки */ }
+      try {
+        const m = await (await fetch('fonts/manifest.json', { cache: 'no-cache' })).json();
+        loaded.push(...await pack(((m && m.fonts) || []).map((f) => [f.file, 'fonts/' + encodeURIComponent(f.file)])));
+      } catch { /* сборка без шрифтов */ }
+      try {
+        if (typeof window.queryLocalFonts === 'function' && (await navigator.permissions.query({ name: 'local-fonts' })).state === 'granted') await local(true);
+      } catch { /* браузер без доступа к шрифтам */ }
+      return loaded;
+    }
+    // Шрифты компьютера: сначала привычные для документов, потом остальные — пока хватает памяти.
+    const FIRST = /^(arial|calibri|cambria|candara|century|consolas|constantia|corbel|courier|franklin|garamond|georgia|gost|isocpeur|isocteur|segoe ui|tahoma|times|trebuchet|verdana|aptos|bahnschrift|book antiqua|bookman|palatino|impact|comic sans|roboto|pt |open sans|montserrat|helvetica|futura|din)/i;
+    const SKIP = /emoji|symbol|mdl2|fluent|wingdings|webdings|marlett|assets|hololens|noto sans cjk|yu gothic|ms gothic|simsun|mingliu|malgun|meiryo|jhenghei|yahei|nirmala|leelawadee|gadugi|ebrima|myanmar|sylfaen/i;
+    const MAX_BYTES = 160 << 20;
+    async function local(quiet) {
+      if (typeof window.queryLocalFonts !== 'function') { toast('Этот браузер не показывает сайтам шрифты компьютера. Откройте в Chrome, Edge или Яндекс Браузере.', true); return []; }
+      let faces = [];
+      try { faces = await window.queryLocalFonts(); } catch (e) { if (!quiet) toast('Браузер не дал доступ к шрифтам: ' + (e.message || e), true); return []; }
+      const good = faces.filter((f) => !SKIP.test(f.family));
+      const order = [...good.filter((f) => FIRST.test(f.family)), ...good.filter((f) => !FIRST.test(f.family))];
+      if (!order.length) { if (!quiet) toast('Разрешите сайту доступ к шрифтам (значок слева от адреса) и нажмите ещё раз.', true); return []; }
+      if (!quiet) toast('Загружаю шрифты компьютера…');
+      const families = new Set(); let total = 0; const batch = [];
+      for (const f of order) {
+        if (total > MAX_BYTES) break;
+        try {
+          const blob = await f.blob();
+          if (!blob.size || blob.size > (24 << 20)) continue;
+          total += blob.size;
+          batch.push([f.postscriptName + '.ttf', new Uint8Array(await blob.arrayBuffer()), f.family]);
+        } catch { /* файл не прочитался — берём следующий */ }
+      }
+      for (const [name, bytes, family] of batch) { add('pc-' + name, bytes); families.add(family); }
+      if (!quiet) toast(`Подключено шрифтов: ${families.size}. Они есть в списке «Шрифт».`);
+      return [...families];
+    }
+    return { start, local };
+  })();
+  // <<< webfonts-kit <<<
 
   async function boot() {
     mount();
     // Ждём, пока WebAssembly загрузится и поставит window.aiexcel.
     while (!PC.ready()) await sleep(200);
-    loadFonts();
+    WebFonts.start();
     Files.start();
     await sleep(300);
     root.classList.add('ready');

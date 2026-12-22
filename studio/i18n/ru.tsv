@@ -1,0 +1,499 @@
+# Наши строки перевода: английский, русский (как в исходнике Rust, со всеми \). Вставляет studio/build/prepare.py.
+20% - Accent1	20% — Акцент1
+20% - Accent2	20% — Акцент2
+20% - Accent3	20% — Акцент3
+20% - Accent4	20% — Акцент4
+20% - Accent5	20% — Акцент5
+20% - Accent6	20% — Акцент6
+3 Arrows	3 стрелки
+3 Symbols	3 знака
+3 Traffic Lights	3 светофора
+4 Ratings	4 оценки
+40% - Accent1	40% — Акцент1
+40% - Accent2	40% — Акцент2
+40% - Accent3	40% — Акцент3
+40% - Accent4	40% — Акцент4
+40% - Accent5	40% — Акцент5
+40% - Accent6	40% — Акцент6
+5 Arrows	5 стрелок
+5 Quarters	5 четвертей
+60% - Accent1	60% — Акцент1
+60% - Accent2	60% — Акцент2
+60% - Accent3	60% — Акцент3
+60% - Accent4	60% — Акцент4
+60% - Accent5	60% — Акцент5
+60% - Accent6	60% — Акцент6
+A Date Occurring…	Дата…
+Accent1	Акцент1
+Accent2	Акцент2
+Accent3	Акцент3
+Accent4	Акцент4
+Accent5	Акцент5
+Accent6	Акцент6
+All Borders	Все границы
+Apply	Применить
+Arrow	Стрелка
+Bad	Плохой
+Bar	Линейчатая
+Between…	Между…
+Blue	Синий
+Blue - White - Red	Синий — белый — красный
+Bold (⌘B)	Полужирный (⌘B)
+Bottom Border	Нижняя граница
+Bottom Double Border	Двойная нижняя граница
+Box & Whisker	Ящик с усами
+Bubble	Пузырьковая
+Calculation	Вычисление
+Check Cell	Контрольная ячейка
+Clear Rules	Удалить правила
+Column	Гистограмма
+Comma [0]	Финансовый [0]
+Convert to Number	Преобразовать в число
+Currency [0]	Денежный [0]
+Data and Model	Данные и модель
+Duplicate Values…	Повторяющиеся значения…
+End date:	Дата окончания:
+Equal To…	Равно…
+Error checking options	Параметры проверки ошибок
+Explanatory Text	Пояснение
+Export as CSV…	Экспорт в CSV…
+Export as PDF…	Экспорт в PDF…
+Export as Web Page (.html)…	Экспорт в веб-страницу (.html)…
+Finding printers…	Поиск принтеров…
+Format Chart Area…	Формат области диаграммы…
+Good	Хороший
+Good, Bad and Neutral	Хороший, плохой и нейтральный
+Greater Than…	Больше…
+Green	Зелёный
+Green - White - Red	Зелёный — белый — красный
+Green - Yellow - Red	Зелёный — жёлтый — красный
+Heading 1	Заголовок 1
+Heading 2	Заголовок 2
+Heading 3	Заголовок 3
+Heading 4	Заголовок 4
+Hex	Шестн.
+Highlight Cells Rules	Правила выделения ячеек
+Input	Ввод
+Insert Link	Вставить ссылку
+Insert\nSlicer	Вставить\nсрез
+Inside Borders	Внутренние границы
+Left Border	Левая граница
+Less Than…	Меньше…
+Light Blue	Голубой
+Linked Cell	Связанная ячейка
+Manage Rules…	Управление правилами…
+More Borders…	Другие границы…
+More Colors…	Другие цвета…
+More Functions…	Другие функции…
+Neutral	Нейтральный
+New Rule…	Создать правило…
+New Workbook	Новая книга
+No Border	Нет границы
+No Fill	Нет заливки
+Note	Заметка
+Number Format	Числовой формат
+Number Stored as Text	Число сохранено как текст
+Options|Editing	Правка
+Orange	Оранжевый
+Output	Вывод
+Outside Borders	Внешние границы
+Oval	Овал
+Page Break Preview	Страничный режим
+Paste formulas that refer to the copied cells	Вставить формулы, ссылающиеся на скопированные ячейки
+Pen\nBlack	Перо\nчёрное
+Pen\nBlue	Перо\nсинее
+Pen\nRed	Перо\nкрасное
+Place in Cell	В ячейку
+Place over Cells	Поверх ячеек
+Print failed: the printing worker stopped.	Печать не удалась: модуль печати остановился.
+Print failed: {error}	Печать не удалась: {error}
+Print job submitted.	Задание отправлено на печать.
+Print job submitted: {receipt}	Задание отправлено на печать: {receipt}
+Printer discovery failed.	Не удалось найти принтеры.
+Print…	Печать…
+Protect\nSheet	Защитить\nлист
+Purple	Фиолетовый
+Recent Colors	Последние цвета
+Rectangle	Прямоугольник
+Red	Красный
+Red - Yellow - Green	Красный — жёлтый — зелёный
+Redo	Вернуть
+Right Border	Правая граница
+Rounded Rectangle	Скруглённый прямоугольник
+Save As…	Сохранить как…
+Save a Copy as Excel Workbook (.xlsx)…	Сохранить копию как книгу Excel (.xlsx)…
+Search	Поиск
+Search commands	Поиск команд
+Select Data…	Выбрать данные…
+Source:	Источник:
+Standard Colors	Стандартные цвета
+Stock	Биржевая
+Submitting print job…	Отправка задания на печать…
+Sunburst	Солнечные лучи
+Text that Contains…	Текст содержит…
+Theme Colors	Цвета темы
+Themed Cell Styles	Стили ячеек с темой
+Thick Bottom Border	Толстая нижняя граница
+Thick Outside Borders	Толстая внешняя граница
+Titles and Headings	Названия и заголовки
+Top Border	Верхняя граница
+Top and Bottom Border	Верхняя и нижняя границы
+Top and Double Bottom Border	Верхняя и двойная нижняя границы
+Top and Thick Bottom Border	Верхняя и толстая нижняя границы
+Top/Bottom Rules	Правила отбора первых и последних значений
+Total	Итог
+Treemap	Дерево
+Triangle	Треугольник
+Type to filter…	Введите для фильтра…
+Undo	Отменить
+Warning Text	Текст предупреждения
+Watch\nWindow	Окно\nконтрольного значения
+White - Green	Белый — зелёный
+White - Red	Белый — красный
+Win/Loss	Выигрыш/проигрыш
+Workbook\nStatistics	Статистика\nкниги
+Copied as Markdown	Скопировано как Markdown
+There's no text on the clipboard to import.	В буфере обмена нет текста для импорта.
+The picture on the clipboard can't be read.	Не удалось прочитать рисунок из буфера обмена.
+The scan stopped after 100,000 cell visits; some validated cells were not checked for invalid data.	Проверено 100 000 ячеек, остальные не проверялись.
+Macro	Макрос
+Close the macro step editor first: it keeps its window until it closes itself, so its steps and debug run are not lost.	Сначала закройте редактор шагов макроса, чтобы не потерять шаги.
+The sheet of the cell being edited was deleted, so the entry was discarded.	Лист с редактируемой ячейкой удалён, ввод отменён.
+Sheet protection now hides the code of the cell being edited, so the entry was discarded.	Защита листа скрыла содержимое ячейки, ввод отменён.
+The cell being edited can't be entered.	Не удалось ввести значение в ячейку.
+This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file.	Макросы VBA прочитать не удалось, в сохранённом файле их не будет. Сохраните исходный файл.
+This workbook contains VBA macros. GridCraft keeps them when you save as .xlsm, but does not run them.	В книге есть макросы VBA. AI Таблицы сохраняет их в .xlsm, но не выполняет.
+What this means	Что это значит
+Save…	Сохранить…
+The web version is always the latest release.	В браузере всегда последняя версия.
+The print command did not produce a PDF.	Не удалось подготовить PDF для печати.
+Couldn't decode the generated PDF.	Не удалось прочитать подготовленный PDF.
+The workbook this question was about is no longer in front, so nothing was saved.	Эта книга уже не активна, поэтому ничего не сохранено.
+Saving under another name needs a file picker, which this window doesn't have.	Сохранить под другим именем в этом окне нельзя.
+Edit cells on double-click	Правка ячеек по двойному щелчку
+Display options for this worksheet	Параметры отображения листа
+Show page breaks	Показывать разрывы страниц
+Agents	Агенты
+Default zoom for new workbooks	Масштаб новых книг
+Default currency	Валюта по умолчанию
+Currency position	Место знака валюты
+Before number	Перед числом
+After number	После числа
+Pages	Страницы
+Print pages|to	по
+Clear recent files	Очистить список последних
+Exporting needs a file picker, which this window doesn't have.	Экспорт в этом окне недоступен.
+Preview	Просмотр
+Border preview	Образец границ
+Shift Down	Сдвиг вниз
+Shift Right	Сдвиг вправо
+The button is gone, so nothing ran.	Кнопки больше нет, ничего не выполнено.
+The button changed while the question was open, so nothing ran. Press it again to see what it runs now.	Кнопка изменилась, ничего не выполнено. Нажмите её ещё раз.
+Run a macro	Выполнить макрос
+Run a command	Выполнить команду
+Macro name:	Имя макроса:
+This workbook has no macros yet.	В книге пока нет макросов.
+Run it on:	Применить к:
+The selection when the button is pressed	Выделение в момент нажатия
+Always this range:	Всегда этот диапазон:
+Output to (optional):	Вывод в (необязательно):
+Command:	Команда:
+Parameters (JSON):	Параметры (JSON):
+Assign Action	Назначить действие
+The control is gone.	Элемента больше нет.
+Minimum value	Минимальное значение
+Maximum value	Максимальное значение
+Incremental change	Шаг изменения
+Page change	Шаг изменения по страницам
+Text:	Текст:
+Current value:	Текущее значение:
+Minimum value:	Минимальное значение:
+Maximum value:	Максимальное значение:
+Incremental change:	Шаг изменения:
+Page change:	Шаг изменения по страницам:
+Cell link:	Связь с ячейкой:
+Orientation:	Ориентация:
+Locked (when the sheet is protected)	Защищаемый объект (при защите листа)
+Print object	Выводить объект на печать
+Labels in first row and first column	Подписи в первой строке и первом столбце
+The input range holds column labels in its first row and sample labels in its first column.	В первой строке диапазона — подписи столбцов, в первом столбце — подписи выборок.
+Rows per sample:	Строк в выборке:
+Number of Variables:	Число переменных:
+Number of Random Numbers:	Число случайных чисел:
+Distribution:	Распределение:
+Uniform	Равномерное
+Bernoulli	Бернулли
+Binomial	Биномиальное
+Poisson	Пуассона
+Patterned	Модельное
+Discrete	Дискретное
+Mean:	Среднее:
+Standard deviation:	Стандартное отклонение:
+Number of trials:	Число испытаний:
+Lambda:	Лямбда:
+Each number is repeated, then the whole sequence; together they set how many values are written.	Повторяется каждое число, затем вся последовательность: так задаётся количество значений.
+From:	От:
+In steps of:	С шагом:
+Repeating each number (times):	Повторять каждое число (раз):
+Repeating each sequence (times):	Повторять последовательность (раз):
+Value and Probability Input Range:	Диапазон значений и вероятностей:
+Between:	Между:
+And:	И:
+Random Seed (blank for a new sequence):	Случайное рассеивание (пусто — новая последовательность):
+Sampling Method:	Метод выборки:
+Periodic	Периодический
+Random	Случайный
+Number of Samples:	Число выборок:
+Period:	Период:
+Inverse	Обратное
+Variable 1 Variance (known):	Дисперсия переменной 1 (известная):
+Variable 2 Variance (known):	Дисперсия переменной 2 (известная):
+Max Evaluations:	Число подзадач:
+Integer Optimality (%):	Целочисленная оптимальность (%):
+Convergence:	Сходимость:
+Mutation Rate:	Скорость изменения:
+Population Size:	Размер совокупности:
+Random Seed:	Случайное начальное значение:
+Maximum Generations without Improvement:	Поколений без улучшения:
+All Methods	Все методы
+Evolutionary	Эволюционный поиск
+Require Bounds on Variables	Обязательные границы для переменных
+Solver Options	Параметры поиска решения
+Constraint Cell Reference	Ссылка на ячейки ограничения
+Constraint Operator	Знак ограничения
+Constraint Value	Значение ограничения
+Simplex LP	Симплекс-метод
+Evolutionary: a genetic search for models that aren't smooth; every variable cell needs bounds.	Эволюционный поиск — для негладких задач; у каждой переменной должны быть границы.
+Reset All	Сбросить всё
+Load/Save	Загрузить/сохранить
+Model Range:	Диапазон модели:
+Load	Загрузить
+Don't Replace	Не заменять
+Needs an optimal or converged solution: Solver stopped before reaching one.	Нужно найденное решение, а поиск остановился раньше.
+Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints.	Нужен симплекс-метод или ОПГ, цель «максимум» или «минимум» и отсутствие целочисленных ограничений.
+Reports:	Отчёты:
+Answer	Результаты
+Sensitivity	Устойчивость
+Limits	Пределы
+The columns replace what is there.	Столбцы заменят то, что там есть.
+Paste at:	Вставить в:
+Separator	Разделитель
+Other	Другой
+Other separator:	Другой разделитель:
+Paste Data	Вставка данных
+Import from Clipboard	Импорт из буфера обмена
+Start date:	Начальная дата:
+Date:	Дата:
+Start time:	Начальное время:
+End time:	Конечное время:
+Time:	Время:
+Minimum:	Минимум:
+Value:	Значение:
+Show matching rows in place	Фильтровать список на месте
+Copy matching rows elsewhere	Скопировать результат в другое место
+List range:	Исходный диапазон:
+Criteria range (optional):	Диапазон условий (необязательно):
+Copy to:	Поместить результат в:
+Unique rows only	Только уникальные записи
+Visible sheets	Видимые листы
+Named ranges and recent references	Имена и недавние ссылки
+Reading direction	Направление текста
+Context	По контексту
+Left to right	Слева направо
+Right to left	Справа налево
+Function Arguments	Аргументы функции
+This function takes no arguments.	У этой функции нет аргументов.
+Or select a category:	Или выберите категорию:
+No functions match.	Функции не найдены.
+Top row	В строке выше
+Left column	В столбце слева
+Bottom row	В строке ниже
+Right column	В столбце справа
+Paste name	Вставить имя
+Paste List	Все имена
+The sheet this dialog was opened on was deleted. Cancel, then open the dialog again on the sheet it should use.	Лист, на котором открыли окно, удалён. Закройте окно и откройте его на нужном листе.
+Save Anyway	Всё равно сохранить
+Save as GridCraft Workbook…	Сохранить книгой AI Таблиц…
+Draft quality	Черновая
+Arrange Windows	Расположение окон
+Arrange	Расположить
+Tiled	Рядом
+Cascade	Каскадом
+Windows of active workbook	Только окна текущей книги
+Row height (points):	Высота строки (пт):
+Select locked cells	Выделение заблокированных ячеек
+Select unlocked cells	Выделение незаблокированных ячеек
+Insert columns	Вставка столбцов
+Delete columns	Удаление столбцов
+Read Only	Только для чтения
+This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook.\n\n{url}	Книга просит открыть адрес ниже. Открывайте, только если доверяете ей.\n\n{url}
+Range:	Диапазон:
+Advanced Filter	Расширенный фильтр
+Forecast start (a date or number in the history; blank: after the last point):	Начало прогноза (дата или число из данных; пусто — после последней точки):
+Settings	Параметры
+Summary rows below detail	Итоги в строках под данными
+Summary columns to right of detail	Итоги в столбцах справа от данных
+Resize Table	Изменение размера таблицы
+New range for the table:	Новый диапазон таблицы:
+Current array	Текущий массив
+Square root	Квадратный корень
+Summation	Сумма
+Integral	Интеграл
+Limit	Предел
+Brackets that grow	Растягивающиеся скобки
+Matrix	Матрица
+Delta	Дельта
+Plus or minus	Плюс-минус
+Times	Умножить
+Divided by	Разделить
+Less than or equal to	Меньше или равно
+Greater than or equal to	Больше или равно
+Not equal to	Не равно
+Infinity	Бесконечность
+Tends to	Стремится к
+Type an equation in LaTeX, such as x^2 + y^2 = r^2	Введите формулу в LaTeX, например x^2 + y^2 = r^2
+Form Control	Элемент управления
+There's a problem with this formula: “{formula}”. At character {position}, use “{separator}” between function arguments.	Ошибка в формуле «{formula}»: знак {position}. Аргументы функции разделяйте знаком «{separator}».
+There's a problem with this formula: “{formula}”. Check the formula near character {position}.	Ошибка в формуле «{formula}»: проверьте возле знака {position}.
+What's New	Что нового
+Most Recently Used	Недавно использованные
+DateTime	Дата и время
+MathTrig	Математические
+Lookup	Ссылки и массивы
+AddIn	Надстройки
+Insert Function…	Вставить функцию…
+Count Numbers	Число
+Drag to fill cells. Drag from inside a cell to select a range.	Потяните, чтобы заполнить ячейки. Чтобы выделить диапазон, тяните изнутри ячейки.
+Hyperlink	Гиперссылка
+(Select All)	(Выделить все)
+(Select All Search Results)	(Выделить все результаты поиска)
+Copy as Markdown Table	Копировать как таблицу Markdown
+Paste Data…	Вставить данные…
+Show Details	Показать детали
+Run Macro	Выполнить макрос
+Overwrite	Заменить
+Open the macro in the step editor	Открыть макрос в редакторе шагов
+Stop recording and save the macro	Остановить запись и сохранить макрос
+Scripts in this workbook came from a file and are disabled.	Сценарии в книге получены из файла и отключены.
+Trust Scripts	Доверять сценариям
+Let this workbook's scripts run for the rest of this session	Разрешить сценарии этой книги до закрытия
+Step Into	Шаг с заходом
+Open the macro in the step editor and stop before its first step	Открыть макрос и остановиться перед первым шагом
+Create	Создать
+Write a new macro with this name	Создать макрос с этим именем
+Delete Macro	Удалить макрос
+Delete Script	Удалить сценарий
+Options…	Параметры…
+This workbook also has a VBA project. GridCraft keeps it when you save but does not run it.	В книге есть проект VBA. AI Таблицы сохраняет его, но не выполняет.
+Run Script	Выполнить сценарий
+Shortcut key:	Сочетание клавиш:
+Use a letter from A to Z.	Буква от A до Z.
+Macro Options	Параметры макроса
+Use a letter from A to Z for the shortcut.	Для сочетания нужна буква от A до Z.
+Selection	Выделение
+Format Chart Area	Формат области диаграммы
+No comments on this sheet yet. Select a cell and choose New Comment.	На листе пока нет примечаний. Выделите ячейку и нажмите «Создать примечание».
+Resolved	Решено
+Reopen	Открыть снова
+Resolve	Решить
+Send	Отправить
+Reply…	Ответить…
+Add Watch (active cell)	Добавить контрольное значение (активная ячейка)
+Cell	Ячейка
+There are no shapes, pictures or charts on this sheet.	На листе нет фигур, рисунков и диаграмм.
+Bring Forward	Переместить вперёд
+Send Backward	Переместить назад
+Select a chart to format it.	Выделите диаграмму, чтобы оформить её.
+The chart no longer exists.	Диаграммы больше нет.
+Chart Type	Тип диаграммы
+Legend	Легенда
+Elements	Элементы
+Data Labels	Подписи данных
+Data Table	Таблица данных
+Show Data Table	Показать таблицу данных
+Available for column, bar, line, area and compatible combo charts.	Доступно для гистограмм, линейчатых, графиков, диаграмм с областями и комбинированных.
+Show Legend Keys	Показать ключи легенды
+Horizontal Borders	Горизонтальные границы
+Vertical Borders	Вертикальные границы
+Fill…	Заливка…
+Colors & Layout	Цвета и макет
+Width 	Ширина 
+Height 	Высота 
+Page 1	Страница 1
+Page 1 of ?	Страница 1 из ?
+No printers found. Configure a system printer or export a PDF.	Принтеры не найдены. Настройте принтер или сохраните PDF.
+Formatting	Форматирование
+Charts	Диаграммы
+Totals	Итоги
+Tables	Таблицы
+Color Scale	Цветовая шкала
+Icon Set	Набор значков
+Green Data Bars	Зелёные гистограммы
+Blue-White-Red Scale	Шкала сине-бело-красная
+White-Green Scale	Шкала бело-зелёная
+Duplicate Values	Повторяющиеся значения
+Running Total	Нарастающий итог
+Quick Analysis (Ctrl+Q)	Быстрый анализ (Ctrl+Q)
+By Column	По столбцам
+By Row	По строкам
+Record your actions as a macro	Записать действия в макрос
+Record steps relative to the cells selected when recording starts, so the macro works on other data	Записывать шаги относительно выделенных ячеек, чтобы макрос работал с другими данными
+Write a macro step by step	Составить макрос по шагам
+Run a macro on the selection	Выполнить макрос для выделения
+No macros in this workbook	В книге нет макросов
+Table Name:	Имя таблицы:
+Resize\nTable	Размер\nтаблицы
+Header Row	Строка заголовка
+Total Row	Строка итогов
+Banded Rows	Чередующиеся строки
+First Column	Первый столбец
+Last Column	Последний столбец
+Banded Columns	Чередующиеся столбцы
+More Table Styles	Другие стили таблиц
+Data Table: With Legend Keys	Таблица данных: с ключами легенды
+Data Table: No Legend Keys	Таблица данных: без ключей легенды
+Data Table: None	Таблица данных: нет
+From Text/CSV…	Из текстового/CSV-файла…
+Advanced	Дополнительно
+Outline Settings	Параметры структуры
+Paste Names…	Вставить имена…
+Medium	Средний
+Inside Horizontal Border	Внутренняя горизонтальная граница
+Inside Vertical Border	Внутренняя вертикальная граница
+Diagonal Down Border	Диагональная граница вниз
+Diagonal Up Border	Диагональная граница вверх
+Format Painter	Формат по образцу
+Border presets	Готовые границы
+A Date Occurring	Дата
+Insert an equation, or pick one from the gallery	Вставить формулу или выбрать готовую
+Can't Undo	Нечего отменять
+New\nWindow	Новое\nокно
+New Window	Новое окно
+Arrange\nAll	Упорядочить\nвсе
+Arrange All	Упорядочить все
+Switch\nWindows	Перейти в\nдругое окно
+Switch Windows	Перейти в другое окно
+Scroll ribbon left	Лента влево
+Scroll ribbon right	Лента вправо
+Split tabs	Разделить вкладки
+Macros preserved (not executed)	Макросы сохранены (не выполняются)
+Click to copy	Щёлкните, чтобы скопировать
+The cell or chart you're trying to change is on a protected sheet.	Ячейка или диаграмма находится на защищённом листе.
+Some cell formatting records were shorter than expected; the formatting present was kept.	Часть оформления ячеек в файле повреждена; остальное сохранено.
+Some number formats were shorter than their declared length; the characters present were kept.	Часть числовых форматов в файле повреждена; остальное сохранено.
+Chart sheets in .xls files are not imported yet and were skipped.	Листы диаграмм из .xls пропущены.
+Excel 4.0 macro sheets were skipped.	Листы макросов Excel 4.0 пропущены.
+VBA modules and other non-worksheet sheets were skipped.	Модули VBA пропущены.
+Dialog sheets and unreadable sheets were skipped.	Листы диалогов и нечитаемые листы пропущены.
+Some cells refer to missing shared strings and were left empty.	Для части ячеек в файле нет текста, они оставлены пустыми.
+What-if data tables are not supported; their values were kept.	Таблицы данных «что если» заменены их значениями.
+Some comments or drawing objects in .xls files could not be read and were skipped.	Часть примечаний и рисунков из .xls прочитать не удалось, они пропущены.
+Charts in .xls files are not imported yet.	Диаграммы из старого формата .xls не переносятся. Сохраните файл в Excel как .xlsx — тогда они откроются.
+Some pictures in .xls files were skipped.	Часть рисунков из .xls пропущена.
+Some conditional formatting in .xls files was not imported.	Часть условного форматирования из .xls не перенесена.
+Some data validation rules in .xls files could not be read and were skipped.	Часть проверок данных из .xls пропущена.
+Hyperlinks in .xls files are not imported yet.	Гиперссылки из .xls не переносятся.
+PivotTables in .xls files are not imported yet; their values were kept.	Сводные таблицы из .xls заменены их значениями.
+Macro names were skipped.	Имена макросов пропущены.
+ODS data-only import: formulas become their saved results and will not recalculate. Source formatting, charts, images and other features are not imported. Save a new .xlsx file; ODS saving is not supported.	Из ODS переносятся только данные: формулы заменены значениями, оформление и диаграммы не переносятся. Сохраните книгу как .xlsx.
+Some ODS sheet names were shortened or renamed to valid, unique XLSX sheet names.	Часть имён листов ODS изменена, чтобы они подходили для .xlsx.
