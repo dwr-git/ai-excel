@@ -117,6 +117,23 @@ function files_ext(string $name): string
     return in_array($ext, FILES_EXTS, true) ? $ext : '';
 }
 
+const FONTS_EXTS = '/\.(ttf|otf|ttc|woff|woff2)$/i';
+const FONTS_MAX_BYTES = 64 * 1024 * 1024;
+const FONTS_MAX_COUNT = 200;
+
+/** Папка шрифтов организации (создаётся сама, с подсказкой внутри). */
+function fonts_dir(string $root): string
+{
+    $dir = "$root/fonts";
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0770, true);
+        @file_put_contents("$dir/README.txt", "Положите сюда шрифты, на которые у организации есть лицензия (.ttf, .otf),\n"
+            . "например фирменные гарнитуры или Times New Roman, Arial из папки C:\\Windows\\Fonts.\n"
+            . "AI Таблицы загрузит их у всех пользователей.\n");
+    }
+    return $dir;
+}
+
 /** Имя файла, как его видит пользователь: без путей и служебных символов. */
 function files_name(?string $name): string
 {
@@ -304,6 +321,31 @@ switch ($action) {
         });
         if (!$r) files_fail(404, "Файла «{$name}» нет.");
         files_ok([]);
+
+    case 'fonts':
+        $fdir = fonts_dir($root);
+        $fonts = [];
+        foreach (scandir($fdir) ?: [] as $f) {
+            if (preg_match(FONTS_EXTS, $f) && is_file("$fdir/$f") && filesize("$fdir/$f") <= FONTS_MAX_BYTES) {
+                $fonts[] = ['name' => $f, 'size' => filesize("$fdir/$f")];
+            }
+            if (count($fonts) >= FONTS_MAX_COUNT) {
+                break;
+            }
+        }
+        files_ok(['fonts' => $fonts]);
+
+    case 'font':
+        $f = basename((string)($_GET['name'] ?? ''));
+        $path = fonts_dir($root) . '/' . $f;
+        if ($f === '' || $f[0] === '.' || !preg_match(FONTS_EXTS, $f) || !is_file($path) || filesize($path) > FONTS_MAX_BYTES) {
+            files_fail(404, 'Нет такого шрифта.');
+        }
+        header('Content-Type: application/octet-stream');
+        header('Content-Length: ' . filesize($path));
+        header('Cache-Control: private, max-age=86400');
+        readfile($path);
+        exit;
 
     default:
         files_fail(400, 'Неизвестное действие.');
