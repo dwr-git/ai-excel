@@ -381,7 +381,7 @@ def brand_tokens(path, keep=(), **kinds):
     lost = [f for f in list(how) + list(keep) if f not in fields]
     if lost or len(fields) < 15:
         stop(path, 'фирменная тема: цвета', f'нет полей: {lost}, всего {len(fields)}')
-    fixed = {'solid': 'crate::dwr_theme::VIOLET', 'hover': 'crate::dwr_theme::VIOLET_HOVER', 'white': 'Color32::WHITE'}
+    fixed = {'solid': 'crate::dwr_theme::VIOLET', 'hover': 'crate::dwr_theme::VIOLET_HOVER', 'white': 'Color32::WHITE', 'ink': 'Color32::from_rgb(0x12, 0x12, 0x34)'}
     rows = ''.join(f'            {f}: ' + (fixed.get(how.get(f)) or f'crate::dwr_theme::{how.get(f, "auto")}(self.{f})') + ',\n' for f in fields if f not in keep)
     (ROOT / path).write_text(s + f"""
 impl Tokens {{
@@ -396,7 +396,7 @@ impl Tokens {{
     done.append(f'+ фирменная тема: {len(fields)} цветов')
 
 
-brand_tokens(U + 'theme.rs', keep=('grid_bg', 'gridline', 'page_break', 'cell_text', 'error_check_green', 'warning_fill', 'warning_ink', 'warning', 'on_warning', 'sheet_control_bg', 'sheet_control_border', 'sheet_control_text', 'sheet_track', 'sheet_thumb', 'sheet_control_hover', 'sheet_control_pressed', 'sheet_macro_input', 'sheet_macro_footprint', 'sheet_macro_conflict', 'sheet_macro_target', 'sheet_py_tag', 'on_sheet_py_tag', 'sheet_trace_arrow', 'sheet_trace_error', 'badge_py', 'on_badge', 'shadow'), vivid=('accent', 'accent_dark', 'header_sel_text'), soft=('accent_soft', 'header_all_bg', 'header_sel_bg'), accent=('sel_fill', 'active_row', 'sel_border', 'sheet_fill', 'sheet_focus'), white=('on_accent',))
+brand_tokens(U + 'theme.rs', keep=('grid_bg', 'gridline', 'page_break', 'cell_text', 'error_check_green', 'warning_fill', 'warning_ink', 'warning', 'on_warning', 'sheet_control_bg', 'sheet_control_border', 'sheet_control_text', 'sheet_track', 'sheet_thumb', 'sheet_control_hover', 'sheet_control_pressed', 'sheet_macro_input', 'sheet_macro_footprint', 'sheet_macro_conflict', 'sheet_macro_target', 'sheet_py_tag', 'on_sheet_py_tag', 'sheet_trace_arrow', 'sheet_trace_error', 'badge_py', 'on_badge', 'shadow'), vivid=('accent', 'accent_dark', 'header_sel_text'), soft=('accent_soft', 'header_all_bg', 'header_sel_bg'), accent=('sel_fill', 'active_row', 'sel_border', 'sheet_fill', 'sheet_focus'), ink=('on_accent',))
 edit(U + 'theme.rs', '    pub fn dark() -> Tokens {\n', """    pub fn dark() -> Tokens {
         // Фирменная тема (crate::dwr_theme); посчитана один раз.
         static BRAND_TOKENS: std::sync::LazyLock<Tokens> = std::sync::LazyLock::new(|| Tokens::palette(true).brand());
