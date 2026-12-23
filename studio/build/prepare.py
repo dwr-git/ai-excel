@@ -412,6 +412,7 @@ edit(U + 'framework.rs', '        root.escape_leaves_fields = true;\n', """     
         }
 """, 'фирменная тема: корень')
 edit(W + 'web.rs', '        self.app.raw_input_hook(ctx, raw);\n        self.app.before_input(ctx);\n', '        if gridcraft_ui_egui::dwr_theme::set(' + PAGE_BRAND + ') {\n            gridcraft_ui_egui::theme::apply(ctx, ctx.theme() == egui::Theme::Dark);\n            ctx.request_repaint();\n        }\n        self.app.raw_input_hook(ctx, raw);\n        self.app.before_input(ctx);\n', 'фирменная тема: со страницы')
+edit(U + 'theme.rs', '        ctx.set_visuals_of(theme, v);\n', '        crate::dwr_theme::visuals(&mut v);\n        ctx.set_visuals_of(theme, v);\n', 'фирменная тема: заголовки окон')
 
 print('prepare.py:', NAME)
 for d in done:
