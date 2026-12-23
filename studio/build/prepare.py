@@ -362,6 +362,57 @@ else:
     _p.write_text(_s, encoding='utf-8')
     done.append('+ слова каркаса')
 
+# === Фирменная тема внутри редактора ===
+
+# Фирменная тема внутри редактора (studio/bridge/dwr_theme.rs, один на все наши программы): тёмная тема получает
+# тёмно-синие поверхности и фиолетовый акцент панели помощника, пока на странице выбрана «Фирменная».
+U = 'crates/ui-egui/src/'
+shutil.copyfile(ROOT / 'studio/bridge/dwr_theme.rs', ROOT / U / 'dwr_theme.rs')
+edit(U + 'lib.rs', 'pub mod theme;\n', 'pub mod theme;\npub mod dwr_theme;\n', 'фирменная тема: модуль')
+PAGE_BRAND = 'eframe::web_sys::window().and_then(|w| w.document()).and_then(|d| d.document_element()).is_some_and(|e| e.class_name().split_whitespace().any(|c| c == "studio-brand"))'
+
+
+def brand_tokens(path, keep=(), **kinds):
+    """Метод Tokens::brand(): каждое поле-цвет перекрашивается само (auto), кроме перечисленных."""
+    s = (ROOT / path).read_text(encoding='utf-8')
+    body = s.split('pub struct Tokens {', 1)[1].split('\n}', 1)[0]
+    fields = [l.split(':')[0].replace('pub', '').strip() for l in body.splitlines() if l.strip().startswith('pub ') and l.strip().endswith(': Color32,')]
+    how = {f: k for k, fs in kinds.items() for f in fs}
+    lost = [f for f in list(how) + list(keep) if f not in fields]
+    if lost or len(fields) < 15:
+        stop(path, 'фирменная тема: цвета', f'нет полей: {lost}, всего {len(fields)}')
+    fixed = {'solid': 'crate::dwr_theme::VIOLET', 'hover': 'crate::dwr_theme::VIOLET_HOVER', 'white': 'Color32::WHITE'}
+    rows = ''.join(f'            {f}: ' + (fixed.get(how.get(f)) or f'crate::dwr_theme::{how.get(f, "auto")}(self.{f})') + ',\n' for f in fields if f not in keep)
+    (ROOT / path).write_text(s + f"""
+impl Tokens {{
+    /// Эти же цвета в фирменной теме (crate::dwr_theme).
+    pub(crate) fn brand(self) -> Self {{
+        Tokens {{
+{rows}            ..self
+        }}
+    }}
+}}
+""", encoding='utf-8')
+    done.append(f'+ фирменная тема: {len(fields)} цветов')
+
+
+brand_tokens(U + 'theme.rs', keep=('grid_bg', 'gridline', 'page_break', 'cell_text', 'error_check_green', 'warning_fill', 'warning_ink', 'warning', 'on_warning', 'sheet_control_bg', 'sheet_control_border', 'sheet_control_text', 'sheet_track', 'sheet_thumb', 'sheet_control_hover', 'sheet_control_pressed', 'sheet_macro_input', 'sheet_macro_footprint', 'sheet_macro_conflict', 'sheet_macro_target', 'sheet_py_tag', 'on_sheet_py_tag', 'sheet_trace_arrow', 'sheet_trace_error', 'badge_py', 'on_badge', 'shadow'), vivid=('accent', 'accent_dark', 'header_sel_text'), soft=('accent_soft', 'header_all_bg', 'header_sel_bg'), accent=('sel_fill', 'active_row', 'sel_border', 'sheet_fill', 'sheet_focus'), white=('on_accent',))
+edit(U + 'theme.rs', '    pub fn dark() -> Tokens {\n', """    pub fn dark() -> Tokens {
+        // Фирменная тема (crate::dwr_theme); посчитана один раз.
+        static BRAND_TOKENS: std::sync::LazyLock<Tokens> = std::sync::LazyLock::new(|| Tokens::palette(true).brand());
+        if crate::dwr_theme::on() {
+            return *BRAND_TOKENS;
+        }
+""", 'фирменная тема: тёмная палитра')
+edit(U + 'framework.rs', '        root.escape_leaves_fields = true;\n', """        root.escape_leaves_fields = true;
+        if crate::dwr_theme::on()
+            && let Some(def) = crate::dwr_theme::theme("craft.pro")
+        {
+            root = root.library_theme(def);
+        }
+""", 'фирменная тема: корень')
+edit(W + 'web.rs', '        self.app.raw_input_hook(ctx, raw);\n        self.app.before_input(ctx);\n', '        if gridcraft_ui_egui::dwr_theme::set(' + PAGE_BRAND + ') {\n            gridcraft_ui_egui::theme::apply(ctx, ctx.theme() == egui::Theme::Dark);\n            ctx.request_repaint();\n        }\n        self.app.raw_input_hook(ctx, raw);\n        self.app.before_input(ctx);\n', 'фирменная тема: со страницы')
+
 print('prepare.py:', NAME)
 for d in done:
     print('  ', d)
